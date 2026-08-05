@@ -17,8 +17,14 @@ data/**
 outputs/**
 !outputs/**/
 !outputs/README.md
-!outputs/**/metrics/**           # small metric files back the paper's numbers
-!outputs/**/tables/**            # rendered tables are imported by the manuscript
+# As with data/processed/splits/** above: no inline trailing comments on
+# gitignore patterns, or the pattern silently stops matching. Both of these
+# had that exact mistake (caught only once code actually tried to write to
+# outputs/<experiment-id>/metrics/ and tables/ for the first time).
+# Small metric files back the paper's numbers:
+!outputs/**/metrics/**
+# Rendered tables are imported by the manuscript:
+!outputs/**/tables/**
 !outputs/**/config.resolved.yaml
 
 logs/**

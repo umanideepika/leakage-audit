@@ -4,7 +4,7 @@ import pytest
 
 from leakaudit.features.transforms import StandardScaler
 from leakaudit.models.classifier import LogisticRegressionModel
-from leakaudit.models.pipeline import fit_and_score
+from leakaudit.models.pipeline import fit_and_score, fit_pipeline, score_pipeline
 
 
 def _separable_binary_frame(n=100, seed=0):
@@ -103,6 +103,53 @@ def test_transform_is_fit_on_train_only_not_train_plus_test():
     # of label -- the model has no signal, so AUROC must be ~0.5, not the
     # near-1.0 a fit-scope leak might otherwise produce by accident.
     assert 0.3 < score < 0.7
+
+
+def test_fit_pipeline_then_score_pipeline_matches_fit_and_score():
+    frame = _separable_binary_frame()
+    train, test = _split(frame)
+
+    combined = fit_and_score(
+        StandardScaler(feature_cols=("x",)),
+        lambda: LogisticRegressionModel(seed=0),
+        train,
+        test,
+        "id",
+        "label",
+        metric="auroc",
+        positive_label=1,
+    )
+
+    fitted = fit_pipeline(StandardScaler(feature_cols=("x",)), lambda: LogisticRegressionModel(seed=0), train, "id", "label")
+    split_score = score_pipeline(fitted, test, "label", metric="auroc", positive_label=1)
+
+    assert split_score == pytest.approx(combined)
+
+
+def test_score_pipeline_can_score_the_same_fit_against_two_different_test_sets():
+    # The whole reason fit/score were split apart: R (own test fold) and T
+    # (D_ref) must come from the SAME fit, never a separate refit per score.
+    frame = _separable_binary_frame()
+    train, test_a = _split(frame, test_fraction=0.2)
+    _, test_b = _split(frame, test_fraction=0.2, seed=1)
+
+    fitted = fit_pipeline(StandardScaler(feature_cols=("x",)), lambda: LogisticRegressionModel(seed=0), train, "id", "label")
+
+    score_a = score_pipeline(fitted, test_a, "label", metric="auroc", positive_label=1)
+    score_b = score_pipeline(fitted, test_b, "label", metric="auroc", positive_label=1)
+
+    # Both should reflect the same fitted model on separable data -- both
+    # near-perfect, and computed without refitting between calls.
+    assert score_a > 0.9
+    assert score_b > 0.9
+
+
+def test_score_pipeline_raises_on_unknown_metric():
+    frame = _separable_binary_frame()
+    train, test = _split(frame)
+    fitted = fit_pipeline(StandardScaler(feature_cols=("x",)), lambda: LogisticRegressionModel(seed=0), train, "id", "label")
+    with pytest.raises(ValueError, match="unknown metric"):
+        score_pipeline(fitted, test, "label", metric="not_a_real_metric")
 
 
 def test_raises_on_unknown_metric():
