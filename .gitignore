@@ -3,7 +3,15 @@ data/**
 !data/**/
 !data/README.md
 !data/MANIFEST.md
-!data/processed/splits/**        # split indices are small and audit-critical
+# Split indices are small and audit-critical (methodology §10.1: "A result
+# whose D_ref cannot be reconstructed is void"). NOTE: git's .gitignore
+# parser does not support inline trailing comments -- a "#" only starts a
+# comment as the first character of a line, so this comment must stay on its
+# own line above the pattern, never appended after it, or the pattern silently
+# stops matching (confirmed: this exact mistake made this rule a no-op since
+# the original scaffold, with no observable symptom until a file was
+# actually written to this path).
+!data/processed/splits/**
 
 # --- Generated artifacts: reproducible, so not tracked ---
 outputs/**

@@ -12,6 +12,7 @@ leakaudit/
 ├── identity/      # per-record group registry (subject or content identity) feeding splits/ and audits/
 ├── splits/        # split strategies (random, grouped, temporal) — the audit's core
 ├── injection/     # severity-parameterized clean/leaky arm construction (methodology §6.2)
+├── reference_set/ # D_ref construction — the one-time subject-disjoint measuring instrument (§6.1)
 ├── features/      # feature construction, fit strictly on training folds
 ├── models/        # model definitions and training loops
 ├── audits/        # leakage detectors, one module per leakage type
