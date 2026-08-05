@@ -18,12 +18,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-# Which M1 group_type each leakage type requires. A mismatch — e.g. asking
-# for L3 (subject) leakage against Kaggle's content-duplicate registry —
-# returns "undecidable" rather than a computed answer, which is what keeps
-# methodology §5/§8's frozen "Kaggle is undecidable for L3" finding true of
-# the detector's behavior, not just of the prose.
-_REQUIRED_GROUP_TYPE = {"L2": "content_duplicate", "L3": "subject"}
+from leakaudit.leakage_types import REQUIRED_GROUP_TYPE, resolve_registry_group_type
 
 
 @dataclass(frozen=True)
@@ -42,31 +37,16 @@ def audit_structural_split(registry: pd.DataFrame, split: pd.Series, leakage_typ
     ...). `split`: a Series indexed by image_uid, values are fold labels
     (e.g. "train"/"test"); any number of folds >= 2 is supported.
     """
-    if leakage_type not in _REQUIRED_GROUP_TYPE:
+    if leakage_type not in REQUIRED_GROUP_TYPE:
         raise ValueError(f"unknown leakage_type: {leakage_type!r}")
 
-    if registry.empty:
+    actual_group_type = resolve_registry_group_type(registry)
+    if actual_group_type is None:
         # No rows means no group_type to check against -- conservatively
         # undecidable, not vacuously "clean".
         return StructuralAuditResult(leakage_type, "undecidable", 0, 0, 0, 0, ())
 
-    if registry["group_id"].isna().any():
-        # groupby() silently drops null keys below -- an unguarded null
-        # group_id would let that record cross the split with no violation
-        # ever recorded against it, a silent false negative rather than a
-        # visible failure.
-        n_missing = int(registry["group_id"].isna().sum())
-        raise ValueError(f"{n_missing} registry records have a null group_id")
-
-    distinct_group_types = registry["group_type"].unique()
-    if len(distinct_group_types) > 1:
-        # Trusting row 0 alone here would silently apply one dataset's
-        # decidability verdict to another dataset's rows if a caller ever
-        # merged registries -- loud failure instead of a wrong conclusion.
-        raise ValueError(f"registry has more than one group_type: {sorted(distinct_group_types)}")
-
-    actual_group_type = distinct_group_types[0]
-    if actual_group_type != _REQUIRED_GROUP_TYPE[leakage_type]:
+    if actual_group_type != REQUIRED_GROUP_TYPE[leakage_type]:
         return StructuralAuditResult(leakage_type, "undecidable", len(registry), 0, 0, 0, ())
 
     merged = registry[["image_uid", "group_id"]].merge(

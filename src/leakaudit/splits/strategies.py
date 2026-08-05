@@ -33,6 +33,33 @@ def random_split(image_uids: list[str], seed: int, test_fraction: float = 0.2) -
     )
 
 
+def _greedily_pack_groups_to_target(
+    sizes: pd.Series,
+    rng: np.random.Generator,
+    target_test_records: float,
+    group_ids: np.ndarray | None = None,
+) -> set:
+    """Shuffle `group_ids` (or every group in `sizes` if not given) and add
+    whole groups to a "test" set until `target_test_records` is reached.
+    Never splits a group -- the caller decides which groups are even
+    eligible to be considered here by restricting `group_ids`. Shared by
+    `grouped_split` (packs every group) and `injection.severity_split`
+    (packs only the groups it did not already deliberately violate).
+    """
+    ids = group_ids if group_ids is not None else sizes.index.to_numpy(dtype=object)
+    ids = ids.copy()
+    rng.shuffle(ids)
+
+    test_groups: set = set()
+    running = 0
+    for gid in ids:
+        if running >= target_test_records:
+            break
+        test_groups.add(gid)
+        running += int(sizes[gid])
+    return test_groups
+
+
 def grouped_split(registry: pd.DataFrame, seed: int, test_fraction: float = 0.2) -> pd.Series:
     """A group-aware split: whole groups (by `group_id`) are assigned to
     train or test, never split across the boundary. Groups are shuffled and
@@ -45,18 +72,8 @@ def grouped_split(registry: pd.DataFrame, seed: int, test_fraction: float = 0.2)
     """
     rng = np.random.default_rng(seed)
     sizes = registry.groupby("group_id").size()
-    group_ids = sizes.index.to_numpy(dtype=object)
-    rng.shuffle(group_ids)
-
     target_test = int(sizes.sum()) * test_fraction
-
-    test_groups: set = set()
-    running = 0
-    for gid in group_ids:
-        if running >= target_test:
-            break
-        test_groups.add(gid)
-        running += int(sizes[gid])
+    test_groups = _greedily_pack_groups_to_target(sizes, rng, target_test)
 
     fold_values = np.where(registry["group_id"].isin(test_groups), "test", "train")
     return pd.Series(fold_values, index=registry["image_uid"].to_numpy(), name="fold")

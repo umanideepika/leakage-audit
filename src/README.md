@@ -11,11 +11,13 @@ leakaudit/
 ├── data/          # loading, validation, schema enforcement
 ├── identity/      # per-record group registry (subject or content identity) feeding splits/ and audits/
 ├── splits/        # split strategies (random, grouped, temporal) — the audit's core
+├── injection/     # severity-parameterized clean/leaky arm construction (methodology §6.2)
 ├── features/      # feature construction, fit strictly on training folds
 ├── models/        # model definitions and training loops
 ├── audits/        # leakage detectors, one module per leakage type
 ├── evaluation/    # metrics, significance tests, bootstrap intervals
 ├── reporting/     # tables and figure generation from results
+├── leakage_types.py  # shared vocabulary: which group_type each leakage type requires
 └── utils/         # seeding, logging, path resolution, config loading
 ```
 

@@ -1,6 +1,7 @@
+import numpy as np
 import pandas as pd
 
-from leakaudit.splits.strategies import grouped_split, random_split
+from leakaudit.splits.strategies import _greedily_pack_groups_to_target, grouped_split, random_split
 
 
 def _registry(rows):
@@ -67,6 +68,38 @@ def test_grouped_split_approximates_test_fraction_at_the_record_level():
 
     fraction = (split == "test").mean()
     assert 0.1 < fraction < 0.3
+
+
+def test_pack_groups_never_exceeds_available_groups():
+    sizes = pd.Series({"g1": 3, "g2": 5, "g3": 2})
+    rng = np.random.default_rng(0)
+
+    picked = _greedily_pack_groups_to_target(sizes, rng, target_test_records=100)
+
+    assert picked == {"g1", "g2", "g3"}  # can't reach 100 records, takes everything
+
+
+def test_pack_groups_respects_a_restricted_group_ids_subset():
+    sizes = pd.Series({"g1": 3, "g2": 5, "g3": 2})
+    rng = np.random.default_rng(0)
+
+    picked = _greedily_pack_groups_to_target(
+        sizes, rng, target_test_records=10, group_ids=np.array(["g1", "g3"], dtype=object)
+    )
+
+    assert picked <= {"g1", "g3"}  # g2 was never eligible for selection
+    assert "g2" not in picked
+
+
+def test_pack_groups_handles_an_empty_group_ids_array():
+    sizes = pd.Series({"g1": 3})
+    rng = np.random.default_rng(0)
+
+    picked = _greedily_pack_groups_to_target(
+        sizes, rng, target_test_records=10, group_ids=np.array([], dtype=object)
+    )
+
+    assert picked == set()
 
 
 def test_grouped_split_is_deterministic_given_a_seed():
