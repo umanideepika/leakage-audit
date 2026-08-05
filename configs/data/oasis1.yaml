@@ -1,0 +1,7 @@
+dataset_name: oasis1
+
+raw_dir: data/raw/oasis1
+interim_dir: data/interim/oasis1
+processed_dir: data/processed/oasis1
+
+clinical_xlsx_name: oasis_cross-sectional.xlsx

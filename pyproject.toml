@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leakaudit"
+version = "0.1.0"
+description = "Detecting, quantifying, and reporting data leakage in ML research pipelines."
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pillow",
+    "pyyaml",
+    "openpyxl",
+    "imagehash",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

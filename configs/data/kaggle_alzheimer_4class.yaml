@@ -1,0 +1,11 @@
+dataset_name: kaggle_alzheimer_4class
+
+raw_dir: data/raw/kaggle_alzheimer_4class
+interim_dir: data/interim/kaggle_alzheimer_4class
+processed_dir: data/processed/kaggle_alzheimer_4class
+
+class_labels:
+  - NonDemented
+  - VeryMildDemented
+  - MildDemented
+  - ModerateDemented
