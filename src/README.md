@@ -9,6 +9,7 @@ notebooks elsewhere in the repo import from it rather than redefining behaviour.
 leakaudit/
 ├── __init__.py
 ├── data/          # loading, validation, schema enforcement
+├── identity/      # per-record group registry (subject or content identity) feeding splits/ and audits/
 ├── splits/        # split strategies (random, grouped, temporal) — the audit's core
 ├── features/      # feature construction, fit strictly on training folds
 ├── models/        # model definitions and training loops
