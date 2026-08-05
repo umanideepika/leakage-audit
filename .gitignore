@@ -1,0 +1,67 @@
+# --- Data: never commit datasets; keep the structure and the manifest ---
+data/**
+!data/**/
+!data/README.md
+!data/MANIFEST.md
+!data/processed/splits/**        # split indices are small and audit-critical
+
+# --- Generated artifacts: reproducible, so not tracked ---
+outputs/**
+!outputs/**/
+!outputs/README.md
+!outputs/**/metrics/**           # small metric files back the paper's numbers
+!outputs/**/tables/**            # rendered tables are imported by the manuscript
+!outputs/**/config.resolved.yaml
+
+logs/**
+!logs/**/
+!logs/README.md
+
+# --- Literature: notes and BibTeX are tracked, publisher PDFs are not ---
+literature/papers/*.pdf
+
+# --- LaTeX build artifacts ---
+paper/**/*.aux
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.fdb_latexmk
+paper/**/*.fls
+paper/**/*.log
+paper/**/*.out
+paper/**/*.synctex.gz
+paper/**/*.toc
+paper/main.pdf
+
+# --- Secrets and local machine config ---
+.env
+.env.*
+!.env.example
+*.local.yaml
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# --- Structural placeholders ---
+# Git does not track empty directories, so .gitkeep files are what preserve the
+# layout on a fresh clone. This must stay last: the broad data/, outputs/, and
+# logs/ ignores above would otherwise swallow them.
+!**/.gitkeep
