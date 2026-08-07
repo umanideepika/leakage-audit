@@ -1,19 +1,26 @@
-"""Detector validation per methodology §7.2: run the structural detector
-against positive controls (the naive random split — the leaky arm, since it
-ignores entity structure) and negative controls (the grouped split — the
-clean arm, which cannot violate the entity it was built to respect), and
-report the empirical detection rate and false-positive rate.
+"""Detector validation per methodology §7.2: run a detector against positive
+controls (the naive random split — the leaky arm, since it ignores entity
+structure) and negative controls (the grouped split — the clean arm, which
+cannot violate the entity it was built to respect), and report the empirical
+detection rate and false-positive rate.
 
 This validates the two natural endpoints, fully-random vs fully-grouped. The
 graduated severity sweep (methodology §6.4's dose-response, and the
 minimum-detectable-severity ρ* of §7.2) needs the injection harness from §6 —
 `P_clean`/`P_leak` arms with a continuous severity knob — which does not
 exist yet; that is quantification, not detection, and is out of scope here.
+
+`detector_fn` defaults to `audit_structural_split` (LeakAudit's own detector)
+so every existing caller is unaffected, but accepts any callable with the
+same `(registry, split, leakage_type) -> result-with-a-.verdict` shape —
+this is the hook `baselines/` uses to run trivial and heuristic baseline
+detectors through this exact same harness, rather than a second one.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Callable
 
 import pandas as pd
 
@@ -38,6 +45,7 @@ def run_detector_validation(
     leakage_type: str,
     seeds: list[int],
     test_fraction: float = 0.2,
+    detector_fn: Callable = audit_structural_split,
 ) -> DetectorValidationReport:
     image_uids = registry["image_uid"].tolist()
     rows = []
@@ -45,8 +53,8 @@ def run_detector_validation(
         leaky_split = random_split(image_uids, seed=seed, test_fraction=test_fraction)
         clean_split = grouped_split(registry, seed=seed, test_fraction=test_fraction)
 
-        leaky_result = audit_structural_split(registry, leaky_split, leakage_type)
-        clean_result = audit_structural_split(registry, clean_split, leakage_type)
+        leaky_result = detector_fn(registry, leaky_split, leakage_type)
+        clean_result = detector_fn(registry, clean_split, leakage_type)
 
         rows.append(
             {
