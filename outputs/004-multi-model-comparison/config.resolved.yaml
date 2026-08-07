@@ -1,0 +1,39 @@
+experiment_id: 004-multi-model-comparison
+dataset_name: oasis1
+leakage_type: L3
+models:
+- logistic_regression
+- linear_svm
+- random_forest
+severities:
+- 0.0
+- 0.25
+- 0.5
+- 0.75
+- 1.0
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+test_fraction: 0.2
+metric: auroc
+sesoi: 0.01
+bootstrap_seed: 0
+git_commit: 049f96c95682ea4aabddf7d086bb30b27f72e39f
