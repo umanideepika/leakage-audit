@@ -20,8 +20,17 @@ LeakAudit answers three questions, in order:
 3. **Detection.** Can leakage be detected automatically from a pipeline and its
    artifacts, without access to a clean counterfactual, and at what sensitivity?
 
-Question 2 is the empirical core. Question 3 is the contribution that makes the work
-useful to practitioners rather than only diagnostic.
+Detection — specifically, auditing real, published benchmarks for the leakage they
+actually contain (§7.4) — is this protocol's primary empirical contribution: the
+question a practitioner reusing a public benchmark needs answered. Quantification
+exists to validate that contribution, not to compete with it: a detector is only
+credible once §7.2's controlled injection has shown it catches leakage of known
+severity and stays silent on clean data, and the resulting effect-size estimates supply
+the calibration an organically discovered finding needs to be interpreted. For a paper
+applying this protocol to audit a specific benchmark family, §7.4's organic validation
+against that family's own real, documented leakage is the headline result; §6's
+injected quantification is reported as supporting evidence that the detector and
+estimator behave correctly, not as a second, competing headline (`docs/decisions/0002`).
 
 ---
 
@@ -104,7 +113,12 @@ than an open-ended list of anecdotes.
 ## 5. Taxonomy
 
 Six types are defined; **five are tested**. L4 is kept in the taxonomy for completeness
-and marked out of scope in §3, because the benchmark cannot instrument it. Each tested
+and marked out of scope in §3, because the benchmark cannot instrument it. For a paper
+auditing patient-level leakage in a specific benchmark family, **L2 (duplicate
+contamination) and L3 (group/patient leakage) are this protocol's applied focus** — the
+two types with direct real-world instances in that family; L1, L5, and L6 remain part
+of the taxonomy's completeness claim, not the object of a single-benchmark-family audit
+(`docs/decisions/0002`). Each tested
 type has a **severity parameter** — a continuous or ordinal knob that controls how much
 leakage is injected — because a detector that only works on totally-corrupted pipelines
 is useless in practice. Dose–response is mandatory (§6.4).
@@ -329,7 +343,11 @@ instrument:
 - **Kaggle Alzheimer's 4-class — duplicate benchmark only.** Having no patient key, it
   hosts no reference set and contributes no Δ. Its role is L2: a large corpus with
   measured exact- and near-duplicate structure, used for detector evaluation (§7.2) and
-  reported descriptively.
+  reported descriptively. That absence is itself a first-class audit finding, not merely
+  a constraint on this protocol's design: a widely used public benchmark in this family
+  ships with no means of checking it for patient-level leakage at all, which is exactly
+  the kind of fact an audit of this benchmark family exists to surface
+  (`docs/decisions/0002`).
 
 Neither may be used before it has a `data/MANIFEST.md` entry.
 
@@ -433,6 +451,8 @@ leakage — the protocol must not commit the error it studies.
 
 ### 7.4 Organic leakage validation
 
+This is the protocol's central empirical validation for any paper whose claim concerns
+real benchmarks, not merely the synthetic benchmark §6 constructs (`docs/decisions/0002`).
 Everything in §7.2 is injected leakage, which §9 concedes is more regular than the real
 thing. A detector validated only against its authors' own injections has been shown to
 work on the mechanism that generated it, and on nothing else.
