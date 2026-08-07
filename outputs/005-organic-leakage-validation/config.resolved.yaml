@@ -1,0 +1,32 @@
+experiment_id: 005-organic-leakage-validation
+dataset_name: oasis1
+leakage_type: L3
+organic_case: Yagis et al. 2021, Scientific Reports 11:22624 (doi:10.1038/s41598-021-01681-w)
+slice_interim_dir: data/interim/oasis1/yagis2021_slices
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+test_fraction: 0.2
+metric: auroc
+sesoi: 0.01
+bootstrap_seed: 0
+git_commit: 049f96c95682ea4aabddf7d086bb30b27f72e39f
+skipped_subjects: []

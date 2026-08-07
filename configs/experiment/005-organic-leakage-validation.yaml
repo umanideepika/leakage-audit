@@ -1,0 +1,10 @@
+experiment_id: 005-organic-leakage-validation
+dataset_name: oasis1
+leakage_type: L3
+organic_case: yagis2021
+slice_interim_dir: data/interim/oasis1/yagis2021_slices
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+test_fraction: 0.2
+metric: auroc
+sesoi: 0.01
+bootstrap_seed: 0
