@@ -151,12 +151,12 @@ is a declared parameter of the audit, never an implicit default.
 
 The **Kaggle Alzheimer's 4-class** corpus is the benchmark for this type, and its
 duplicate structure is measured rather than assumed: across 44,000 images there are 462
-redundant files by exact hash, and 1,375 near-duplicate clusters covering 4,058 images
-(9.22%), with every cluster confined to a single class. Both figures supply an empirical
-severity axis. The near-duplicate count is signature-dependent — it was obtained with a
-256-bit perceptual hash whose every cluster was then confirmed pixel-wise, and a weaker
-signature inflates it severalfold — which is precisely why §12 still defers the
-operative threshold. OASIS-1 contributes a structurally different instance of the same
+redundant files by exact hash, and 1,386 near-duplicate clusters covering 3,549 images
+(8.07%), with every cluster confined to a single class (`docs/decisions/0001`). Both
+figures supply an empirical severity axis. The near-duplicate count is signature-dependent
+— it is exact equality on a 256-bit perceptual hash (`duplicates.py`), with no pixel-wise
+confirmation step implemented, and a weaker signature inflates it severalfold — which is
+precisely why §12 still defers the operative threshold. OASIS-1 contributes a structurally different instance of the same
 type, since its four MPRAGE acquisitions per session are near-duplicates by acquisition
 rather than by augmentation.
 
