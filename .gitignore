@@ -25,6 +25,8 @@ outputs/**
 !outputs/**/metrics/**
 # Rendered tables are imported by the manuscript:
 !outputs/**/tables/**
+# Rendered figures are imported by the manuscript, same reasoning as tables:
+!outputs/**/figures/**
 !outputs/**/config.resolved.yaml
 
 logs/**

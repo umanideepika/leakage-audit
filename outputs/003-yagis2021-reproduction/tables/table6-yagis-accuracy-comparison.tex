@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Accuracy inflation under the literal Yagis et al. 2021 split mechanism vs. their four reported cohorts. Same direction, smaller magnitude, given an 8x smaller cohort and a logistic-regression/pixel-statistic classifier substituted for their fine-tuned VGG16/ResNet-18.}
+\label{tab:yagis-accuracy}
+\begin{tabular}{lrrr}
+\toprule
+Source & Clean acc. & Leaky acc. & Inflation \\
+\midrule
+This reproduction (OASIS-1, logistic regression) & 0.570 & 0.640 & +12.2\% \\
+Yagis et al. 2021, OASIS (reported) & -- & -- & +30.0\% \\
+Yagis et al. 2021, ADNI (reported) & -- & -- & +29.0\% \\
+Yagis et al. 2021, PPMI (reported) & -- & -- & +48.0\% \\
+Yagis et al. 2021, Versilia/local PD (reported) & -- & -- & +55.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}

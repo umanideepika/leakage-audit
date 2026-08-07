@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\caption{004: model-family comparison, identical dataset/$D_\mathrm{ref}$/splits/seeds. Linear SVM's wide, sign-unstable interval is attributed to sigmoid-calibration instability at this sample size (see \texttt{experiments/004-multi-model-comparison/RESULTS.md}), not to a genuine family-specific effect.}
+\label{tab:multi-model}
+\begin{tabular}{lllr}
+\toprule
+Model & $\Delta_\mathrm{inf}$ [95\% CI] at $\rho{=}1.0$ & Equivalence & s/seed \\
+\midrule
+Logistic regression & 0.0488 [-0.0730, 0.1823] & undecided & 0.0084 \\
+Linear SVM & -0.2084 [-0.5757, 0.1780] & undecided & 0.0144 \\
+Random forest & 0.2041 [0.1128, 0.3014] & detectably nonzero & 0.1690 \\
+\bottomrule
+\end{tabular}
+\end{table}

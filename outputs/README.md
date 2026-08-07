@@ -13,16 +13,19 @@ outputs/
     ├── metrics/                # metrics as JSON/CSV — the numbers cited in the paper
     ├── models/                 # serialized checkpoints and fitted transformers
     ├── predictions/            # per-sample predictions, for post-hoc analysis
-    └── tables/                 # rendered LaTeX/Markdown tables for the manuscript
+    ├── tables/                 # rendered LaTeX/Markdown tables for the manuscript
+    └── figures/                # rendered PNG/SVG figures for the manuscript
 ```
 
-The top-level `metrics/`, `models/`, `predictions/`, and `tables/` directories
-here document the convention; real results are nested under an experiment ID.
+The top-level `metrics/`, `models/`, `predictions/`, `tables/`, and `figures/`
+directories here document the convention; real results are nested under an
+experiment ID.
 
 ## Rules
 
-1. **Not committed to git**, apart from small metric files and rendered tables the
-   paper depends on. Model checkpoints and prediction dumps stay local.
+1. **Not committed to git**, apart from small metric files, rendered tables, and
+   rendered figures the paper depends on. Model checkpoints and prediction dumps
+   stay local.
 2. **Write-once per run.** Never overwrite a previous run's directory; add a new
    run identifier instead. Overwriting destroys the ability to diff results.
 3. **Metrics are structured data**, not prose in a log file — so that tables and
