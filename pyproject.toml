@@ -15,6 +15,7 @@ dependencies = [
     "openpyxl",
     "imagehash",
     "scipy",
+    "matplotlib",
 ]
 
 [project.optional-dependencies]
