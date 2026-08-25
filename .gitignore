@@ -47,6 +47,7 @@ paper/**/*.out
 paper/**/*.synctex.gz
 paper/**/*.toc
 paper/main.pdf
+paper/main-ieee.pdf
 
 # --- Secrets and local machine config ---
 .env
