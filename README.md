@@ -5,7 +5,15 @@ learning research pipelines.
 
 ## Status
 
-Scaffolding stage — directory structure only. No implementation yet.
+Implemented and under active writeup. The structural leakage detector (L2
+duplicate contamination, L3 group leakage), the injection and quantification
+pipeline, and four experiments (`002`–`005`, covering subject-wise splitting,
+a reproduction of Yagis et al. 2021, a multi-model comparison, and organic
+leakage validation) have all been run, with results and figures generated
+into `outputs/` and `figures/`. The manuscript (`paper/sections/`) is drafted
+end to end, Introduction through Appendix; it does not yet build to a PDF
+(`paper/main.tex` and a build target are still to be added) and a target
+venue has not been chosen. The test suite passes (291 tests).
 
 ## Repository layout
 
@@ -36,3 +44,25 @@ there and what must never be committed.
    `data/interim/` or `data/processed/`.
 4. **Derived artifacts are disposable.** Everything in `outputs/`, `figures/`, and
    `logs/` must be regenerable from code + configs + data.
+
+## Getting started
+
+```
+# environment setup
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+# run a single experiment (see experiments/<id>/run.sh for the exact command)
+bash experiments/002-subject-wise-split/run.sh
+
+# run the test suite
+pytest
+```
+
+## Citation
+
+> **TODO:** Add BibTeX entry once the paper is submitted.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
