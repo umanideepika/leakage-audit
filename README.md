@@ -36,21 +36,3 @@ there and what must never be committed.
    `data/interim/` or `data/processed/`.
 4. **Derived artifacts are disposable.** Everything in `outputs/`, `figures/`, and
    `logs/` must be regenerable from code + configs + data.
-
-## Getting started
-
-> **TODO:** Fill in once the environment and entry points exist.
-
-```
-# environment setup      — TODO
-# run a single experiment — TODO
-# run the test suite      — TODO
-```
-
-## Citation
-
-> **TODO:** Add BibTeX entry once the paper is submitted.
-
-## License
-
-> **TODO:** Choose a license.
