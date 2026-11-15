@@ -77,3 +77,33 @@ def grouped_split(registry: pd.DataFrame, seed: int, test_fraction: float = 0.2)
 
     fold_values = np.where(registry["group_id"].isin(test_groups), "test", "train")
     return pd.Series(fold_values, index=registry["image_uid"].to_numpy(), name="fold")
+
+
+def stratified_grouped_split(
+    registry: pd.DataFrame, strata: pd.Series, seed: int, test_fraction: float = 0.2
+) -> pd.Series:
+    """Group-aware split that also preserves class balance: whole groups are
+    packed into test separately within each stratum (e.g. diagnosis class),
+    to `test_fraction` of that stratum's records.
+
+    A stratum with a single group keeps it in train: a class the model never
+    trains on cannot be learned, and a class with one group cannot appear on
+    both sides without splitting the group. `strata` is indexed by group_id;
+    every group must have exactly one stratum.
+    """
+    rng = np.random.default_rng(seed)
+    sizes = registry.groupby("group_id").size()
+    missing = set(sizes.index) - set(strata.index)
+    if missing:
+        raise ValueError(f"{len(missing)} group(s) have no stratum, e.g. {sorted(missing)[:3]}")
+    test_groups: set = set()
+    for stratum in sorted(strata.loc[sizes.index].unique(), key=str):
+        ids = np.array(sorted(g for g in sizes.index if strata[g] == stratum), dtype=object)
+        if len(ids) < 2:
+            continue
+        chosen = _greedily_pack_groups_to_target(sizes, rng, sizes[ids].sum() * test_fraction, group_ids=ids)
+        if len(chosen) == len(ids):  # never move a whole stratum to test
+            chosen.discard(sorted(chosen, key=str)[0])
+        test_groups |= chosen
+    fold_values = np.where(registry["group_id"].isin(test_groups), "test", "train")
+    return pd.Series(fold_values, index=registry["image_uid"].to_numpy(), name="fold")

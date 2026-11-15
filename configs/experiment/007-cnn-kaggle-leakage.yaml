@@ -1,0 +1,16 @@
+experiment_id: 007-cnn-kaggle-leakage
+dataset_name: kaggle_alzheimer_4class
+original_filename_kinds: [named, indexed_export]
+holdout_fraction: 0.2   # common held-out subjects (T), stratified by class
+holdout_seed: 0         # drawn once
+test_fraction: 0.2      # within the working subjects, per arm
+seeds: [0, 1, 2, 3, 4]
+random_label_control: true
+bootstrap_seed: 0
+cnn:
+  epochs: 8
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto

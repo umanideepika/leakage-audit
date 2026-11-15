@@ -38,6 +38,7 @@ import yaml
 
 from leakaudit.audits.validate_detector import run_detector_validation
 from leakaudit.experiment.cell_runner import run_quantification_cell
+from leakaudit.experiment.run_experiment import _add_group_bootstrap_columns
 from leakaudit.experiment.oasis_l3_data import LABEL_COLUMN, POSITIVE_LABEL
 from leakaudit.experiment.tables import render_markdown_table
 from leakaudit.features.image_features import PIXEL_FEATURE_COLUMNS
@@ -171,6 +172,8 @@ def main() -> None:
             bootstrap_seed=cfg["bootstrap_seed"],
             positive_label=POSITIVE_LABEL,
             sesoi=cfg.get("sesoi"),
+            group_col="subject_id",
+            group_bootstrap_resamples=cfg.get("group_bootstrap_resamples", 2000),
         )
         quant_results.append(result)
         status = f"Δ_inf={result.report.delta_inf.point_estimate:.4f}" if result.report else "undecided"
@@ -194,6 +197,7 @@ def main() -> None:
                     }
                 ]
             )
+        row = _add_group_bootstrap_columns(row, r)
         metrics_rows.append(row)
     _write_csv(pd.concat(metrics_rows, ignore_index=True), out_dir / "metrics" / "quantification.csv")
 

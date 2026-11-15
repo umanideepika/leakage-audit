@@ -1,0 +1,11 @@
+image_uid,split,class_label,sha256,fuzzy_cluster_id,cluster_size,cluster_edge_density,near_group
+Testing/glioma/Te-gl_68.jpg,test,glioma,7731e42be9ba3453360086cd91b77036dd5cacd848cb1c407887159c71222a7b,fuzzy-000033,7,1.0,fuzzy-000033
+Testing/meningioma/Te-me_50.jpg,test,meningioma,189c6dfd75947dadad4abd3daff45ce9d5b1909c9eea812d796eca85896f39e2,fuzzy-000033,7,1.0,fuzzy-000033
+Testing/meningioma/Te-me_61.jpg,test,meningioma,b8a42737f41cb71d02cc8f6ea840c15f91ec938639d089be773149eb7cd878a6,fuzzy-000033,7,1.0,fuzzy-000033
+Testing/meningioma/Te-me_96.jpg,test,meningioma,ba6bb4c25be87a339ccfda7a83e3d3018a19a9f2d7d53321c9dcf7a41d7134ee,fuzzy-000033,7,1.0,fuzzy-000033
+Training/meningioma/Tr-me_458.jpg,train,meningioma,ce8b974baddb2dc8bac4115b3f5c9c3006cd7a0134c3722906ef5c08d3294150,fuzzy-000033,7,1.0,fuzzy-000033
+Training/meningioma/Tr-me_468.jpg,train,meningioma,e6ca19cc14a4c5dfaee656165c5b8c93608ab5adb96c354b15fec32fd3249857,fuzzy-000033,7,1.0,fuzzy-000033
+Training/meningioma/Tr-me_714.jpg,train,meningioma,1db9c81ca21c0ec3f145865ef84c439d9e3fd951b8478cef6a3a2d31a6e7c5d1,fuzzy-000033,7,1.0,fuzzy-000033
+Testing/glioma/Te-gl_160.jpg,test,glioma,1b2c885fd4d1c4df023f0cfde39fdf707f1e81e8d59fe716080223e0a4f5b834,fuzzy-000159,3,1.0,fuzzy-000159
+Testing/meningioma/Te-me_159.jpg,test,meningioma,6f41b1588a32f33ec72b5d3a277d2a84a3bbc7b030b50dd54b3733f75653e926,fuzzy-000159,3,1.0,fuzzy-000159
+Training/meningioma/Tr-me_1122.jpg,train,meningioma,faf979dc936e8bdda191a2af8b4790136ff54f4e9a3319ffaa9f06a3c8216b17,fuzzy-000159,3,1.0,fuzzy-000159

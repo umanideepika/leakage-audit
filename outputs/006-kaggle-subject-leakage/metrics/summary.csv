@@ -1,0 +1,5 @@
+scope,split_family,n_trials,n_leaky,subjects_in_both_mean,n_subjects,test_leak_fraction_mean,test_leak_fraction_min,resolved_test_leak_fraction_mean,resolved_test_leak_fraction_min
+all,grouped,20,0,0.0,200,0.0,0.0,0.0,0.0
+all,random,20,20,200.0,200,0.7914943181818181,0.7864772727272727,1.0,1.0
+originals,grouped,20,0,0.0,200,0.0,0.0,0.0,0.0
+originals,random,20,20,199.95,200,1.0,1.0,1.0,1.0

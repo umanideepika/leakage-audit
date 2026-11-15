@@ -17,10 +17,13 @@ dependencies = [
     "scipy",
     "matplotlib",
     "scikit-learn",
+    "networkx>=3.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+# CNN probe (models/cnn.py, experiment 007) and augmented-copy matching
+cnn = ["torch>=2.0", "torchvision>=0.15"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -36,7 +36,24 @@ import pandas as pd
 import yaml
 
 from leakaudit.audits.validate_detector import run_detector_validation
+from dataclasses import replace as _dc_replace
+
+from leakaudit.evaluation.group_bootstrap import group_bootstrap_deltas
 from leakaudit.experiment.cell_runner import run_quantification_cell
+from leakaudit.experiment.run_experiment import _add_group_bootstrap_columns
+
+
+def _with_group_bootstrap(result, cfg):
+    """Subject-level intervals computed after timing, so runtime reflects
+    model fitting only."""
+    if result.predictions is None or result.n_seeds_succeeded < 2:
+        return result
+    try:
+        gb = group_bootstrap_deltas(result.predictions, seed=cfg["bootstrap_seed"],
+                                    n_resamples=cfg.get("group_bootstrap_resamples", 2000))
+        return _dc_replace(result, group_bootstrap=gb)
+    except ValueError as exc:
+        return _dc_replace(result, group_bootstrap_error=str(exc))
 from leakaudit.experiment.multi_model_figures import (
     plot_delta_comparison_bars,
     plot_delta_inf_by_model,
@@ -178,8 +195,11 @@ def main() -> None:
                 bootstrap_seed=cfg["bootstrap_seed"],
                 positive_label=POSITIVE_LABEL,
                 sesoi=cfg.get("sesoi"),
+                group_col="subject_id",
+                group_bootstrap_resamples=0,  # bootstrapped below, outside the timed region
             )
             elapsed = time.perf_counter() - start
+            result = _with_group_bootstrap(result, cfg)
             model_results.append(result)
 
             n_ok = max(result.n_seeds_succeeded, 1)
@@ -220,6 +240,7 @@ def main() -> None:
                         }
                     ]
                 )
+            row = _add_group_bootstrap_columns(row, result)
             all_metrics_rows.append(row)
 
         results_by_model[model_name] = model_results

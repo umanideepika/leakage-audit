@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from leakaudit.splits.strategies import _greedily_pack_groups_to_target, grouped_split, random_split
 
@@ -110,3 +111,23 @@ def test_grouped_split_is_deterministic_given_a_seed():
     second = grouped_split(registry, seed=7)
 
     assert first.sort_index().equals(second.sort_index())
+
+
+def test_stratified_grouped_split_keeps_groups_whole_and_every_class_in_train():
+    from leakaudit.splits.strategies import stratified_grouped_split
+
+    groups = {f"N{i}": "Non" for i in range(30)} | {f"M{i}": "Mild" for i in range(6)} | {"X0": "Moderate"}
+    rows = [(f"{g}_{k}", g) for g in groups for k in range(4)]
+    registry = pd.DataFrame(rows, columns=["image_uid", "group_id"])
+    strata = pd.Series(groups)
+    for seed in range(10):
+        fold = stratified_grouped_split(registry, strata, seed, test_fraction=0.2)
+        per_group = registry.assign(fold=fold.to_numpy()).groupby("group_id")["fold"].nunique()
+        assert (per_group == 1).all()  # no group crosses
+        train_groups = set(registry.loc[fold.to_numpy() == "train", "group_id"])
+        assert {strata[g] for g in train_groups} == {"Non", "Mild", "Moderate"}
+        assert "X0" in train_groups  # singleton stratum stays in train
+        test_groups = set(registry.loc[fold.to_numpy() == "test", "group_id"])
+        assert any(strata[g] == "Mild" for g in test_groups) and any(strata[g] == "Non" for g in test_groups)
+    with pytest.raises(ValueError, match="no stratum"):
+        stratified_grouped_split(registry, strata.drop("X0"), 0)

@@ -196,3 +196,17 @@ def test_raises_when_positive_label_not_among_fitted_classes():
             metric="auroc",
             positive_label=99,
         )
+
+
+def test_predict_scores_reproduces_score_pipeline_auroc():
+    from sklearn.metrics import roc_auc_score
+
+    from leakaudit.models.pipeline import predict_scores
+
+    train, test = _split(_separable_binary_frame(seed=3))
+    fitted = fit_pipeline(StandardScaler(feature_cols=("x",)), lambda: LogisticRegressionModel(seed=0), train, "id", "label")
+    scores = predict_scores(fitted, test, positive_label=1)
+    assert scores.shape == (len(test),)
+    assert roc_auc_score(test["label"], scores) == pytest.approx(score_pipeline(fitted, test, "label", "auroc", 1))
+    with pytest.raises(ValueError, match="not among fitted classes"):
+        predict_scores(fitted, test, positive_label=7)

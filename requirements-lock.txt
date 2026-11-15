@@ -1,0 +1,15 @@
+# Exact versions used to produce the results (python 3.9.6, macOS arm64).
+# Install: pip install -r requirements-lock.txt && pip install -e . --no-deps
+numpy==2.0.2
+pandas==2.3.3
+pillow==11.3.0
+pyyaml==6.0.3
+openpyxl==3.1.5
+imagehash==4.3.2
+scipy==1.13.1
+matplotlib==3.9.4
+scikit-learn==1.6.1
+networkx==3.2.1
+torch==2.8.0
+torchvision==0.23.0
+pytest==8.4.2

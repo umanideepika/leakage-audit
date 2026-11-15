@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+import numpy as np
 import pandas as pd
 
 from leakaudit.models.scoring import compute_auroc, compute_macro_f1
@@ -59,19 +60,27 @@ def score_pipeline(
     if metric == "auroc" and positive_label is None:
         raise ValueError("positive_label is required for the auroc metric")
 
-    features_test = fitted.transform.apply(test_data).to_numpy()
     labels_test = test_data[label_col].to_numpy()
 
     if metric == "auroc":
-        classes = list(fitted.model.classes_)
-        if positive_label not in classes:
-            raise ValueError(f"positive_label {positive_label!r} not among fitted classes {classes}")
-        positive_col = classes.index(positive_label)
-        proba_positive = fitted.model.predict_proba(features_test)[:, positive_col]
-        return compute_auroc(labels_test, proba_positive)
+        return compute_auroc(labels_test, predict_scores(fitted, test_data, positive_label))
 
-    predictions = fitted.model.predict(features_test)
+    predictions = fitted.model.predict(fitted.transform.apply(test_data).to_numpy())
     return compute_macro_f1(labels_test, predictions)
+
+
+def predict_scores(fitted: FittedPipeline, test_data: pd.DataFrame, positive_label) -> np.ndarray:
+    """Positive-class probability per record of `test_data`, in row order.
+
+    Exposed separately from `score_pipeline` so a caller can keep per-record
+    predictions (needed for subject-level bootstrap intervals,
+    `evaluation.group_bootstrap`) instead of only the aggregate score.
+    """
+    classes = list(fitted.model.classes_)
+    if positive_label not in classes:
+        raise ValueError(f"positive_label {positive_label!r} not among fitted classes {classes}")
+    features_test = fitted.transform.apply(test_data).to_numpy()
+    return fitted.model.predict_proba(features_test)[:, classes.index(positive_label)]
 
 
 def fit_and_score(

@@ -51,6 +51,24 @@ def _write_csv(df: pd.DataFrame, path: Path) -> None:
     df.to_csv(path, index=False)
 
 
+def _add_group_bootstrap_columns(row: pd.DataFrame, result) -> pd.DataFrame:
+    """Subject-level (group) BCa intervals next to the seed-level ones:
+    `group_<delta>_{lower,upper}`, plus the number of subjects resampled and
+    the replicates actually used. Empty when not computed; the reason is in
+    `group_bootstrap_error`."""
+    row = row.copy()
+    gb = result.group_bootstrap
+    row["group_bootstrap_error"] = result.group_bootstrap_error
+    if gb is None:
+        return row
+    for name, ci in gb.intervals.items():
+        row[f"group_delta_{name}_lower"] = ci.lower
+        row[f"group_delta_{name}_upper"] = ci.upper
+    row["group_n_subjects"] = gb.n_groups
+    row["group_n_resamples_used"] = gb.n_resamples_used
+    return row
+
+
 def _load_oasis_inputs(root: Path):
     dataset_cfg = load_yaml(resolve("configs/data/oasis1.yaml", root))
     processed_dir = resolve(dataset_cfg["processed_dir"], root)
@@ -119,6 +137,8 @@ def main() -> None:
             bootstrap_seed=cfg["bootstrap_seed"],
             positive_label=POSITIVE_LABEL,
             sesoi=cfg.get("sesoi"),
+            group_col="subject_id" if cfg.get("group_bootstrap", True) else None,
+            group_bootstrap_resamples=cfg.get("group_bootstrap_resamples", 2000),
         )
         results.append(result)
 
@@ -147,8 +167,12 @@ def main() -> None:
                     }
                 ]
             )
+        row = _add_group_bootstrap_columns(row, r)
         metrics_rows.append(row)
     _write_csv(pd.concat(metrics_rows, ignore_index=True), out_dir / "metrics" / "quantification.csv")
+    predictions = [r.predictions.assign(severity=r.severity) for r in results if r.predictions is not None]
+    if predictions:
+        _write_csv(pd.concat(predictions, ignore_index=True), out_dir / "predictions" / "predictions.csv")
 
     table_path = out_dir / "tables" / "quantification.md"
     table_path.parent.mkdir(parents=True, exist_ok=True)

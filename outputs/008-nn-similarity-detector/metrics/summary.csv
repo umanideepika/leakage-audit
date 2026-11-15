@@ -1,0 +1,14 @@
+split_kind,severity,arm,n,nn_flag_rate,structural_flag_rate,nn_statistic_mean
+injected,0.02,clean,20,0.05,0.0,0.956481539492961
+injected,0.02,leaky,20,0.05,1.0,0.9569802381475234
+injected,0.05,clean,20,0.05,0.0,0.956481539492961
+injected,0.05,leaky,20,0.5,1.0,0.9577499284690459
+injected,0.1,clean,20,0.05,0.0,0.956481539492961
+injected,0.1,leaky,20,0.95,1.0,0.9591321416227832
+injected,0.25,clean,20,0.05,0.0,0.956481539492961
+injected,0.25,leaky,20,1.0,1.0,0.9631264367428326
+injected,0.5,clean,20,0.05,0.0,0.956481539492961
+injected,0.5,leaky,20,1.0,1.0,0.9664707497952112
+injected,1.0,clean,20,0.05,0.0,0.956481539492961
+injected,1.0,leaky,20,1.0,1.0,0.9659954155205753
+random,,random,20,1.0,1.0,0.9748115441808476

@@ -81,3 +81,27 @@ def build_kaggle_identity(inventory: pd.DataFrame, dataset_name: str) -> pd.Data
     df["dataset_name"] = dataset_name
     df["group_type"] = "content_duplicate"
     return _finalize(df)
+
+
+def build_kaggle_subject_identity(
+    assignments: pd.DataFrame, inventory: pd.DataFrame, dataset_name: str
+) -> pd.DataFrame:
+    """Subject registry for Kaggle from *recovered* OASIS-1 subject ids
+    (`subject_assignments.csv`; decision 0003).
+
+    group_type is "subject" so the L3 detector accepts it, but the ids are
+    reconstructed, not shipped: see `subject_source` in the assignments
+    table for how each was obtained. Images with no recovered subject become
+    their own singleton group (group_id = image_uid). A singleton can never
+    cross a split, so every L3 count computed from this registry is a LOWER
+    bound on true patient leakage.
+    """
+    if assignments["image_uid"].duplicated().any():
+        raise ValueError("assignments must have one row per image_uid")
+    df = inventory[["image_uid", "dataset_digest"]].merge(
+        assignments[["image_uid", "subject_id"]], on="image_uid", how="left"
+    )
+    df["group_id"] = df["subject_id"].fillna(df["image_uid"])
+    df["dataset_name"] = dataset_name
+    df["group_type"] = "subject"
+    return _finalize(df.drop(columns="subject_id"))

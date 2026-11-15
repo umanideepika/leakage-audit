@@ -33,9 +33,9 @@ test_fraction: 0.2
 metric: auroc
 sesoi: 0.01
 bootstrap_seed: 0
-git_commit: 049f96c95682ea4aabddf7d086bb30b27f72e39f
+git_commit: d5a834c4e2fc18338e4ed0df982abc0cd9e3a452
 skipped_subjects: []
-n_working_set_slices: 168
-n_working_set_subjects: 21
-n_d_ref_slices: 32
-n_d_ref_subjects: 4
+n_working_set_slices: 1504
+n_working_set_subjects: 188
+n_d_ref_slices: 376
+n_d_ref_subjects: 47
