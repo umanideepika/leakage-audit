@@ -10,8 +10,8 @@ A 1-seed, 1-epoch smoke run (not reported as a result) gave:
 
 **Protocol** (`configs/experiment/007-cnn-kaggle-leakage.yaml`, `experiment/run_cnn_kaggle.py`):
 - **Data.** The 6,400 176×208 originals and their recovered OASIS-1 subjects (decision 0003): 200 subjects × 32 slices.
-- **Common held-out set (T).** 20% of subjects (40), stratified by class, drawn once (seed 0), never trained on. Subject list: `outputs/007-cnn-kaggle-leakage/heldout_subjects.json`.
-- **Arms**, on the 160 working subjects, 5 seeds:
+- **Common held-out set (T).** 20% of subjects per class (41 after per-class rounding: 20/14/6/1), stratified by class, drawn once (seed 0), never trained on. Subject list: `outputs/007-cnn-kaggle-leakage/heldout_subjects.json`.
+- **Arms**, on the 159 working subjects, 5 seeds:
   - leak = random 80/20 image split
   - clean = subject-grouped 80/20 split, **stratified by class** (`splits.stratified_grouped_split`). A class with a single working subject (ModerateDemented, 1 subject after the hold-out) stays in train. The first launch used an unstratified grouped split and crashed on seed 1, when the only Moderate subject landed in test; that run was discarded and not reported.
 - **Model.** ResNet-18, ImageNet-pretrained (torchvision); AdamW, lr 3e-4, weight decay 1e-4, batch 64, 8 epochs; no augmentation; identical recipe for both arms. No hyperparameter tuning on either arm.

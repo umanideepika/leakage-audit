@@ -112,6 +112,8 @@ def test_write_table_from_metrics(tmp_path):
     pd.DataFrame([{"label_mode": m, "delta_inf_acc": 0.4, "group_delta_inf_lo": 0.3, "group_delta_inf_hi": 0.5}
                   for m in ("true", "subject_random")]).to_csv(tmp_path / "metrics" / "summary_subject_level.csv", index=False)
     pd.DataFrame({"y_true": ["A", "A", "B"]}).to_csv(tmp_path / "predictions" / "true_seed0_leak_T.csv", index=False)
+    (tmp_path / "metrics" / "heldout_subjects.json").write_text('["S1", "S2", "S3"]')
     tex = write_table(tmp_path).read_text()
+    assert "T: 3 subjects never trained on" in tex
     assert "0.400 [0.300, 0.500]" in tex and "Majority-class accuracy on T: 0.667" in tex
     assert tex.count("\\\\") >= 5

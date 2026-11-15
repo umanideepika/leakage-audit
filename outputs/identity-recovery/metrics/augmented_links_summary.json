@@ -1,0 +1,51 @@
+{
+  "n_queried": 32749,
+  "n_linked": 23554,
+  "link_rate": 0.7192,
+  "n_distinct_subjects": 200,
+  "label_agreement_all_linked": 1.0,
+  "n_linked_excluding_tuning": 23273,
+  "label_agreement_excluding_tuning": 1.0,
+  "label_agreement_unlinked_best_guess": 0.3713,
+  "linked_by_class": {
+    "ModerateDemented": 6662,
+    "NonDemented": 6294,
+    "VeryMildDemented": 5504,
+    "MildDemented": 5094
+  },
+  "queried_by_class": {
+    "ModerateDemented": 9932,
+    "NonDemented": 8102,
+    "VeryMildDemented": 7414,
+    "MildDemented": 7301
+  },
+  "config": {
+    "top_k": 10,
+    "min_ncc": 0.93,
+    "min_margin": 0.03,
+    "angles": [
+      -20.0,
+      -17.5,
+      -15.0,
+      -12.5,
+      -10.0,
+      -7.5,
+      -5.0,
+      -2.5,
+      0.0,
+      2.5,
+      5.0,
+      7.5,
+      10.0,
+      12.5,
+      15.0,
+      17.5,
+      20.0
+    ],
+    "foreground_threshold": 20
+  },
+  "device": "cpu",
+  "limit": null,
+  "seconds_embedding": 334.1,
+  "seconds_total": 625.6
+}

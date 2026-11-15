@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Case study: the Kaggle Brain Tumor MRI benchmark (7,200 images; shipped Training/Testing split). Near-duplicate figures use the perceptual-hash thresholds calibrated on Alzheimer's MRI.}
+\label{tab:brain-tumor}
+\begin{tabular}{lll}
+\toprule
+ & Exact (SHA-256) & Near (perceptual hash) \\
+\midrule
+Test images duplicated in Training & 0/1,600 & 453/1,600 (28.3\%) \\
+\quad by class &  & notum 339, menin 104, gliom 8, pitui 2 \\
+Duplicate groups crossing the split & 0 & 304 \\
+Groups with conflicting labels & 0 & 2 \\
+Identity-free detector (shipped split) &  & leaky (0.946 vs.\ 0.934) \\
+\bottomrule
+\end{tabular}
+\end{table}

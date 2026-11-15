@@ -1,0 +1,38 @@
+{
+  "n_oasis_sessions_indexed": 436,
+  "n_oasis_subjects_indexed": 416,
+  "n_slices_indexed": 62348,
+  "n_kaggle_images_queried": 12800,
+  "n_linked": 12800,
+  "link_rate": 1.0,
+  "n_distinct_linked_subjects": 200,
+  "n_label_checkable": 12800,
+  "n_label_agree": 12800,
+  "min_pixel_correlation_linked": 0.9926392650687834,
+  "median_pixel_correlation_linked": 0.9958727393306689,
+  "phash_distance_histogram_unlinked": {
+    "count": 0.0,
+    "mean": NaN,
+    "std": NaN,
+    "min": NaN,
+    "25%": NaN,
+    "50%": NaN,
+    "75%": NaN,
+    "max": NaN
+  },
+  "max_phash_distance": 12,
+  "min_margin": 10,
+  "images_dir": "data/raw/kaggle_alzheimer_mirror_trainTest/Alzheimer_s Dataset",
+  "image_sizes": {
+    "128x128": 12800
+  },
+  "shipped_split_present": true,
+  "n_train_images": 6400,
+  "n_test_images": 6400,
+  "n_train_subjects": 200,
+  "n_test_subjects": 200,
+  "n_subjects_in_both": 200,
+  "n_test_images_with_subject_in_train": 6400,
+  "n_test_images_linked": 6400,
+  "n_test_images_byte_identical_to_a_train_image": 6400
+}

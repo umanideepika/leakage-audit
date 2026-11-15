@@ -236,11 +236,13 @@ def write_table(out_dir: Path) -> Path:
     s = pd.read_csv(m / "summary_subject_level.csv", dtype={"label_mode": str}).set_index("label_mode")
     held = pd.read_csv(next((out_dir / "predictions").glob("true_seed*_leak_T.csv")), dtype={"y_true": str})["y_true"]
     majority = held.value_counts(normalize=True).max()
+    n_held = len(json.loads((m / "heldout_subjects.json").read_text()))
     names = {"true": "True labels", "subject_random": "Subject-level random labels"}
     lines = [
         r"\begin{table}[t]", r"\centering",
         r"\caption{ResNet-18 on the 6{,}400 Kaggle Alzheimer's originals: naive slice-level split (leak) vs.\ "
-        r"class-stratified subject-level split (clean). R: own held-out fold; T: 40 subjects never trained on by any model. "
+        r"class-stratified subject-level split (clean). R: own held-out fold; "
+        rf"T: {n_held} subjects never trained on by any model. "
         rf"Means over {t['seed'].nunique()} seeds; $\Delta_\mathrm{{inf}}$ with subject-level 95\% BCa interval. "
         rf"Majority-class accuracy on T: {majority:.3f}.}}",
         r"\label{tab:cnn-kaggle-leakage}",

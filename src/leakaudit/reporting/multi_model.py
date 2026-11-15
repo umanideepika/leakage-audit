@@ -53,7 +53,6 @@ def generate_fig07(quant: pd.DataFrame) -> None:
     ax.axhline(0, color="black", linewidth=0.8, linestyle="--")
     ax.set_xlabel("Injected severity ρ")
     ax.set_ylabel("Δ_inf (AUROC), 95% BCa CI")
-    ax.set_title("004: Δ_inf vs. severity by model family (same D_ref, splits, seeds)")
     ax.legend()
     fig.tight_layout()
     savefig(fig, 7, "multi-model-delta-inf-severity")

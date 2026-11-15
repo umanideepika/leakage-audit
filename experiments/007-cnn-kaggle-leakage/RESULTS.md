@@ -2,7 +2,7 @@
 
 Source: `outputs/007-cnn-kaggle-leakage/metrics/{trials.csv,summary.csv,summary_subject_level.csv,mcnemar_heldout.csv,heldout_subjects.json}`; LaTeX: `tables/table9-cnn-kaggle-leakage.tex`. Per-image predictions are in `predictions/` (untracked, regenerable). Log: `logs/007-cnn-kaggle-leakage/run.log`. 20 trainings, ~170 s each on MPS.
 
-**Held-out subjects (T):** 40 subjects / 1,280 slices; class mix Non 48.8%, VeryMild 34.1%, Mild 14.6%, Moderate 2.4%. Majority-class accuracy 0.488.
+**Held-out subjects (T):** 41 subjects / 1,312 slices; class mix Non 48.8%, VeryMild 34.1%, Mild 14.6%, Moderate 2.4%. Majority-class accuracy 0.488.
 
 | Labels | Arm | Acc. R (own fold) | Acc. T (unseen patients) | macro-AUROC R | macro-AUROC T |
 |---|---|---|---|---|---|

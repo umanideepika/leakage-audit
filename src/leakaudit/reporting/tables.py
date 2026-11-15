@@ -42,25 +42,26 @@ def table1_dataset_characteristics(root) -> None:
     rows = [
         ["Total images/records", f"{n_kaggle:,}", f"{n_oasis_records:,}"],
         ["Classes / labels", "4 (diagnostic class)", "binary (CDR $>0$)"],
-        ["Grouping key", "content-duplicate cluster", "subject ID"],
+        ["Grouping key shipped", "none", "subject ID"],
+        ["Grouping key recovered", "OASIS-1 subject (Sec.~\\ref{sec:identity})", "n/a"],
         ["Exact-duplicate images", f"{n_exact:,} ({_fmt_pct(n_exact / n_kaggle)})", "n/a"],
         ["Near-duplicate images", f"{n_near:,} ({_fmt_pct(n_near / n_kaggle)})", "n/a"],
-        ["Subjects with imaging", "n/a (no patient ID)", f"{n_oasis_subjects}"],
+        ["Subjects with imaging", "200 (recovered)", f"{n_oasis_subjects}"],
         ["Labeled + imaged subjects", "n/a", f"{n_labeled}"],
         [
             "$D_\\mathrm{ref}$ partition",
-            "not applicable (\\S6.5)",
+            "held-out subjects (Sec.~\\ref{sec:cnn})",
             f"working={d_ref_counts.get('working_set', 0)}, $D_\\mathrm{{ref}}$={d_ref_counts.get('d_ref', 0)}",
         ],
-        ["Supported leakage type", "L2", "L3"],
+        ["Leakage types audited", "L2, L3", "L3"],
     ]
     df = pd.DataFrame(rows, columns=["Characteristic", "Kaggle Alzheimer's 4-class", "OASIS-1"])
     out = resolve("outputs/dataset-and-detector-validation/tables", root)
     write_booktabs_table(
         df, out / "table1-dataset-characteristics.tex",
-        caption="Dataset characteristics. Kaggle carries no patient identifier and is therefore "
-        "\\texttt{undecidable} for L3 (\\S8); OASIS-1 hosts the only reference set (\\S6.1) and is "
-        "therefore the sole dataset able to produce $\\Delta_\\mathrm{inf}/\\Delta_\\mathrm{deg}/\\Delta_\\mathrm{tot}$.",
+        caption="Dataset characteristics. Kaggle ships no patient identifier; subjects are recovered by "
+        "cross-linking to OASIS-1 (Section~\\ref{sec:identity}). Duplicate counts are exact equality of "
+        "SHA-256 and of a 256-bit dHash.",
         label="tab:dataset-characteristics", column_format="lrr",
     )
     print("table1 written")
@@ -117,8 +118,8 @@ def table3_baseline_comparison(root) -> None:
     write_booktabs_table(
         out_df, out / "table3-baseline-comparison.tex",
         caption="LeakAudit's structural detector vs. trivial and heuristic baselines, both datasets, "
-        "at the two endpoint controls specified by methodology \\S7.2. See Fig.~5 for why the Kaggle "
-        "endpoint tie with exact-duplicate-only does not hold at realistic severities.",
+        "at the two endpoint controls (severity 0 and 1). The structural detector's perfect rates hold by "
+        "construction (Section~\\ref{sec:setup}); the comparison shows what simpler heuristics miss.",
         label="tab:baseline-comparison", column_format="llrrrr",
     )
     print("table3 written")
@@ -175,9 +176,9 @@ def table5_multi_model(root) -> None:
     out = resolve("outputs/004-multi-model-comparison/tables", root)
     write_booktabs_table(
         out_df, out / "table5-multi-model-comparison.tex",
-        caption="004: model-family comparison, identical dataset/$D_\\mathrm{ref}$/splits/seeds. Linear SVM's "
-        "wide, sign-unstable interval is attributed to sigmoid-calibration instability at this sample size "
-        "(see \\texttt{experiments/004-multi-model-comparison/RESULTS.md}), not to a genuine family-specific effect.",
+        caption="Model-family comparison on OASIS-1 (clinical features), identical dataset, $D_\\mathrm{ref}$, "
+        "splits and seeds; seed-level BCa 95\\% intervals at $\\rho{=}1$ (subject-level intervals in "
+        "Table~\\ref{tab:subject-level-ci}).",
         label="tab:multi-model", column_format="lllr",
     )
     print("table5 written")
@@ -219,27 +220,27 @@ def table7_organic_validation(root) -> None:
     injected = pd.read_csv(resolve("outputs/005-organic-leakage-validation/metrics/injected_reference_quantification.csv", root)).iloc[0]
 
     rows = [
-        ["Structural detector, detection rate", f"{detectors.iloc[0]['detection_rate']:.2f}", "organic (\\S7.4 evidence)"],
-        ["Structural detector, FPR", f"{detectors.iloc[0]['false_positive_rate']:.2f}", "organic (\\S7.4 evidence)"],
-        ["Anomaly-threshold, detection rate", f"{detectors.iloc[1]['detection_rate']:.2f}", "organic, \\S7.3 not met"],
+        ["Structural detector, detection rate", f"{detectors.iloc[0]['detection_rate']:.2f}", "organic"],
+        ["Structural detector, FPR", f"{detectors.iloc[0]['false_positive_rate']:.2f}", "organic"],
+        ["Anomaly-threshold, detection rate", f"{detectors.iloc[1]['detection_rate']:.2f}", "organic; threshold not held-out tuned"],
         [
             "$\\Delta_\\mathrm{inf}$",
             _fmt_ci(organic["delta_inf_point"], organic["delta_inf_ci_low"], organic["delta_inf_ci_high"]),
-            "organic (\\S7.4 evidence)",
+            "organic",
         ],
         [
             "$\\Delta_\\mathrm{inf}$ (reference)",
             _fmt_ci(injected["delta_inf_point"], injected["delta_inf_ci_low"], injected["delta_inf_ci_high"]),
-            "injected, severity=1.0 -- NOT \\S7.4 evidence",
+            "injected, severity 1.0 (reference only)",
         ],
     ]
     out_df = pd.DataFrame(rows, columns=["Quantity", "Value", "Evidence status"])
     out = resolve("outputs/005-organic-leakage-validation/tables", root)
     write_booktabs_table(
         out_df, out / "table7-organic-validation-summary.tex",
-        caption="Methodology \\S7.4 organic validation summary, Yagis et al. 2021 case. Detection is "
-        "perfect and requires zero synthetic injection; DiD quantification of the same organic mechanism "
-        "is undecided at this cohort's power, unlike the injected reference kept only for comparison.",
+        caption="Organic validation: the slice-level split mechanism of \\citet{yagis2021effect} on OASIS-1, "
+        "with no synthetic injection. The structural detector flags it by construction; the effect of the "
+        "organic mechanism on a low-capacity model remains undecided, unlike the maximally injected reference.",
         label="tab:organic-validation", column_format="lll",
     )
     print("table7 written")

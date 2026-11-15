@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{LeakAudit's structural detector vs. trivial and heuristic baselines, both datasets, at the two endpoint controls specified by methodology \S7.2. See Fig.~5 for why the Kaggle endpoint tie with exact-duplicate-only does not hold at realistic severities.}
+\caption{LeakAudit's structural detector vs. trivial and heuristic baselines, both datasets, at the two endpoint controls (severity 0 and 1). The structural detector's perfect rates hold by construction (Section~\ref{sec:setup}); the comparison shows what simpler heuristics miss.}
 \label{tab:baseline-comparison}
 \begin{tabular}{llrrrr}
 \toprule
@@ -9,7 +9,7 @@ Dataset & Type & Detector & Detection rate & FPR & $n$ undecidable \\
 oasis1 & L3 & leakaudit\_structural & 1.00 & 0.00 & 0 \\
 oasis1 & L3 & always\_clean & 0.00 & 0.00 & 0 \\
 oasis1 & L3 & always\_leaky & 1.00 & 1.00 & 0 \\
-oasis1 & L3 & anomaly\_threshold & 0.10 & 0.40 & 2 \\
+oasis1 & L3 & anomaly\_threshold & 0.00 & 0.00 & 0 \\
 kaggle\_alzheimer\_4class & L2 & leakaudit\_structural & 1.00 & 0.00 & 0 \\
 kaggle\_alzheimer\_4class & L2 & always\_clean & 0.00 & 0.00 & 0 \\
 kaggle\_alzheimer\_4class & L2 & always\_leaky & 1.00 & 1.00 & 0 \\

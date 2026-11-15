@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Seed-level vs.\ subject-level 95\% BCa intervals for $\Delta_\mathrm{inf}$. Resampling seeds measures algorithmic variance only; resampling subjects (shared across seeds and arms) also reflects which patients were sampled. The slice-split cell at $\rho{=}1$ excludes zero under the first and not under the second.}
+\label{tab:subject-level-ci}
+\begin{tabular}{llll}
+\toprule
+Cell & Metric & $\Delta_\mathrm{inf}$ [seed-level CI] & Subject-level CI \\
+\midrule
+Slice split, LR, pixel stats ($\rho{=}0.75$) & AUROC & 0.040 [0.008, 0.069] & [0.005, 0.075] \\
+Slice split, LR, pixel stats ($\rho{=}1$) & AUROC & 0.031 [0.001, 0.063] & [-0.004, 0.069] \\
+Clinical features, LR ($\rho{=}1$) & AUROC & 0.002 [-0.028, 0.028] & [-0.029, 0.033] \\
+Clinical features, RF ($\rho{=}1$) & AUROC & 0.256 [0.227, 0.293] & [0.189, 0.338] \\
+CNN, Kaggle originals, naive vs.\ subject split & accuracy & 0.380 [0.217, 0.441] & [0.285, 0.482] \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -168,7 +168,7 @@ def _write_table(summary: pd.DataFrame, path: Path) -> None:
     for r in summary.itertuples():
         lines.append(
             f"{r.scope} & {r.split_family} & {r.n_leaky}/{r.n_trials} & "
-            f"{r.subjects_in_both_mean:.1f}/{r.n_subjects} & {r.test_leak_fraction_mean:.3f} & "
+            f"{r.subjects_in_both_mean:.2f}/{r.n_subjects} & {r.test_leak_fraction_mean:.3f} & "
             f"{r.resolved_test_leak_fraction_mean:.3f} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]

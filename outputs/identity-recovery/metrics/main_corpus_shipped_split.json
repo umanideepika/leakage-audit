@@ -1,0 +1,15 @@
+{
+  "n_train_images": 5121,
+  "n_test_images": 1279,
+  "n_subjects_in_both": 200,
+  "n_test_images_with_subject_in_train": 1279,
+  "slices_per_subject_mode": 32,
+  "z_min": 71,
+  "z_max": 102,
+  "subjects_by_cdr": {
+    "0.0": 100,
+    "0.5": 70,
+    "1.0": 28,
+    "2.0": 2
+  }
+}

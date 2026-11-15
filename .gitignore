@@ -38,6 +38,8 @@ literature/papers/*.pdf
 
 # --- LaTeX build artifacts ---
 paper/**/*.aux
+# Compiled TMLR PDF is a build artifact (paper/README.md rule 5); tag a submission PDF explicitly if needed.
+paper/tmlr/main.pdf
 paper/**/*.bbl
 paper/**/*.blg
 paper/**/*.fdb_latexmk

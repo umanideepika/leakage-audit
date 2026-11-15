@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Recovering OASIS-1 subjects for Kaggle images. Labels are never used for matching; agreement of the Kaggle class with the class implied by the linked subject's CDR is an independent precision check. $^\dagger$Excluding the 400-image sample on which the verification thresholds were chosen.}
+\label{tab:identity-recovery}
+\begin{tabular}{lrrrr}
+\toprule
+Signal & Queried & Linked & Subjects & Label = CDR class \\
+\midrule
+Slice match to OASIS-1 (originals) & 6,446 & 6,406 & 200 & 6,406/6,406 \\
+One-hop hash propagation &  & 4,845 &  & 4,844/4,845 \\
+Retrieval + NCC (augmented) & 32,749 & 23,554 & 200 & 23,273/23,273$^\dagger$ \\
+\emph{Total (44{,}000 images)} &  & 34,805 & 200 &  \\
+Slice match, $128{\times}128$ mirror & 12,800 & 12,800 & 200 & 12,800/12,800 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,36 @@
+{
+  "mode": "one_hop",
+  "max_cluster_size": 20,
+  "n_images": 44000,
+  "n_direct": 6406,
+  "n_propagated": 4845,
+  "n_conflict_unassigned": 16,
+  "n_unresolved": 32733,
+  "n_with_subject": 11251,
+  "n_clusters_with_link": 2265,
+  "n_conflict_clusters": 33,
+  "n_purity_testable_clusters": 1515,
+  "purity_single_subject_fraction": 0.9782,
+  "n_augmented_match": 23554,
+  "n_with_subject_total": 34805,
+  "label_agreement_by_source": [
+    {
+      "subject_source": "augmented_match",
+      "n_checked": 23554,
+      "n_agree": 23554,
+      "agreement": 1.0
+    },
+    {
+      "subject_source": "direct",
+      "n_checked": 6406,
+      "n_agree": 6406,
+      "agreement": 1.0
+    },
+    {
+      "subject_source": "propagated",
+      "n_checked": 4845,
+      "n_agree": 4844,
+      "agreement": 0.9998
+    }
+  ]
+}

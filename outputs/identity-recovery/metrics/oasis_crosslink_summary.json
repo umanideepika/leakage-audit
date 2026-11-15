@@ -1,0 +1,26 @@
+{
+  "n_oasis_sessions_indexed": 436,
+  "n_oasis_subjects_indexed": 416,
+  "n_slices_indexed": 62348,
+  "n_kaggle_images_queried": 6446,
+  "n_linked": 6406,
+  "link_rate": 0.9938,
+  "n_distinct_linked_subjects": 200,
+  "n_label_checkable": 6406,
+  "n_label_agree": 6406,
+  "min_pixel_correlation_linked": 0.964814643273824,
+  "median_pixel_correlation_linked": 0.9971233158311374,
+  "phash_distance_histogram_unlinked": {
+    "count": 40.0,
+    "mean": 54.85,
+    "std": 21.25,
+    "min": 14.0,
+    "25%": 34.0,
+    "50%": 65.0,
+    "75%": 74.0,
+    "max": 80.0
+  },
+  "max_phash_distance": 12,
+  "min_margin": 10,
+  "all_sizes": false
+}

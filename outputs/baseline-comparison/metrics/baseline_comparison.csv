@@ -2,7 +2,7 @@ dataset_name,leakage_type,detector,n_seeds,detection_rate,false_positive_rate,n_
 oasis1,L3,leakaudit_structural,20,1.0,0.0,0
 oasis1,L3,always_clean,20,0.0,0.0,0
 oasis1,L3,always_leaky,20,1.0,1.0,0
-oasis1,L3,anomaly_threshold,20,0.1,0.4,2
+oasis1,L3,anomaly_threshold,20,0.0,0.0,0
 kaggle_alzheimer_4class,L2,leakaudit_structural,20,1.0,0.0,0
 kaggle_alzheimer_4class,L2,always_clean,20,0.0,0.0,0
 kaggle_alzheimer_4class,L2,always_leaky,20,1.0,1.0,0

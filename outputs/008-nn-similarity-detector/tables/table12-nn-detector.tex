@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Detection rates on the Kaggle originals, 20 evaluation seeds per row. The identity-free detector's threshold (0.9578) is the 95\% quantile of its statistic on clean splits from disjoint calibration seeds; its false-positive rate on clean evaluation splits is 0.05.}
+\label{tab:nn-detector}
+\begin{tabular}{lrr}
+\toprule
+Fraction of subjects leaked ($\rho$) & Without ids (NN similarity) & With recovered ids (structural) \\
+\midrule
+0.02 & 0.05 & 1.00 \\
+0.05 & 0.50 & 1.00 \\
+0.1 & 0.95 & 1.00 \\
+0.25 & 1.00 & 1.00 \\
+0.5 & 1.00 & 1.00 \\
+1 & 1.00 & 1.00 \\
+naive random split & 1.00 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
