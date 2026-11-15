@@ -228,6 +228,43 @@ def subject_level_summary(out_dir: Path, bootstrap_seed: int = 0, n_resamples: i
     return out
 
 
+def write_table(out_dir: Path) -> Path:
+    """LaTeX table for the paper from metrics/trials.csv and
+    metrics/summary_subject_level.csv (no hand-typed numbers)."""
+    m = out_dir / "metrics"
+    t = pd.read_csv(m / "trials.csv", dtype={"label_mode": str})
+    s = pd.read_csv(m / "summary_subject_level.csv", dtype={"label_mode": str}).set_index("label_mode")
+    held = pd.read_csv(next((out_dir / "predictions").glob("true_seed*_leak_T.csv")), dtype={"y_true": str})["y_true"]
+    majority = held.value_counts(normalize=True).max()
+    names = {"true": "True labels", "subject_random": "Subject-level random labels"}
+    lines = [
+        r"\begin{table}[t]", r"\centering",
+        r"\caption{ResNet-18 on the 6{,}400 Kaggle Alzheimer's originals: naive slice-level split (leak) vs.\ "
+        r"class-stratified subject-level split (clean). R: own held-out fold; T: 40 subjects never trained on by any model. "
+        rf"Means over {t['seed'].nunique()} seeds; $\Delta_\mathrm{{inf}}$ with subject-level 95\% BCa interval. "
+        rf"Majority-class accuracy on T: {majority:.3f}.}}",
+        r"\label{tab:cnn-kaggle-leakage}",
+        r"\begin{tabular}{llrrrrr}", r"\toprule",
+        r"Labels & Arm & Acc.\ R & Acc.\ T & AUROC R & AUROC T & $\Delta_\mathrm{inf}$ (acc.) \\", r"\midrule",
+    ]
+    for mode in ("true", "subject_random"):
+        if mode not in s.index:
+            continue
+        d = s.loc[mode]
+        for arm in ("leak", "clean"):
+            a = t[(t["label_mode"] == mode) & (t["arm"] == arm)]
+            delta = (f"{d['delta_inf_acc']:.3f} [{d['group_delta_inf_lo']:.3f}, {d['group_delta_inf_hi']:.3f}]"
+                     if arm == "leak" else "")
+            label = names[mode] if arm == "leak" else ""
+            lines.append(f"{label} & {arm} & {a['R_acc'].mean():.3f} & {a['T_acc'].mean():.3f} & "
+                         f"{a['R_macro_auroc'].mean():.3f} & {a['T_macro_auroc'].mean():.3f} & {delta} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    path = out_dir / "tables" / "table9-cnn-kaggle-leakage.tex"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines))
+    return path
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Experiment 007: CNN on Kaggle originals, naive vs subject-grouped split.")
     p.add_argument("--config", type=Path, default=Path("configs/experiment/007-cnn-kaggle-leakage.yaml"))
@@ -241,6 +278,7 @@ def main(argv: list[str] | None = None) -> None:
     if not args.summarize_only:
         print(run(root, args.config, args.max_seeds).T.to_string())
     print(subject_level_summary(out_dir, cfg.get("bootstrap_seed", 0)).T.to_string())
+    print(f"table: {write_table(out_dir)}")
 
 
 if __name__ == "__main__":

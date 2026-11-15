@@ -95,3 +95,23 @@ def test_scores_treats_class_unseen_in_training_as_zero_probability():
     s = scores(np.array(["A", "B", "ModerateDemented"]), proba, classes)
     assert s["acc"] == pytest.approx(2 / 3)
     assert np.isfinite(s["macro_auroc"])
+
+
+def test_write_table_from_metrics(tmp_path):
+    from leakaudit.experiment.run_cnn_kaggle import write_table
+
+    (tmp_path / "metrics").mkdir()
+    (tmp_path / "predictions").mkdir()
+    rows = []
+    for mode in ("true", "subject_random"):
+        for seed in (0, 1):
+            for arm, r in (("leak", 0.95), ("clean", 0.55)):
+                rows.append({"label_mode": mode, "seed": seed, "arm": arm, "R_acc": r, "T_acc": 0.5,
+                             "R_macro_auroc": r, "T_macro_auroc": 0.6})
+    pd.DataFrame(rows).to_csv(tmp_path / "metrics" / "trials.csv", index=False)
+    pd.DataFrame([{"label_mode": m, "delta_inf_acc": 0.4, "group_delta_inf_lo": 0.3, "group_delta_inf_hi": 0.5}
+                  for m in ("true", "subject_random")]).to_csv(tmp_path / "metrics" / "summary_subject_level.csv", index=False)
+    pd.DataFrame({"y_true": ["A", "A", "B"]}).to_csv(tmp_path / "predictions" / "true_seed0_leak_T.csv", index=False)
+    tex = write_table(tmp_path).read_text()
+    assert "0.400 [0.300, 0.500]" in tex and "Majority-class accuracy on T: 0.667" in tex
+    assert tex.count("\\\\") >= 5
