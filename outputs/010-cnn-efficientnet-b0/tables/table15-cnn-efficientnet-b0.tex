@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{EfficientNet-B0 on the 6{,}400 Kaggle Alzheimer's originals: naive slice-level split (leak) vs.\ class-stratified subject-level split (clean). R: own held-out fold; T: 41 subjects never trained on by any model. Means over 5 seeds; $\Delta_\mathrm{inf}$ with subject-level 95\% BCa interval. Majority-class accuracy on T: 0.488.}
+\label{tab:cnn-efficientnet-b0}
+\begin{tabular}{llrrrrr}
+\toprule
+Labels & Arm & Acc.\ R & Acc.\ T & AUROC R & AUROC T & $\Delta_\mathrm{inf}$ (acc.) \\
+\midrule
+True labels & leak & 0.970 & 0.522 & 0.998 & 0.647 & 0.412 [0.346, 0.480] \\
+ & clean & 0.553 & 0.517 & 0.707 & 0.659 &  \\
+Subject-level random labels & leak & 0.958 & 0.439 & 0.997 & 0.501 & 0.590 [0.538, 0.645] \\
+ & clean & 0.394 & 0.465 & 0.467 & 0.526 &  \\
+\bottomrule
+\end{tabular}
+\end{table}

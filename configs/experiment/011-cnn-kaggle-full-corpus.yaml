@@ -1,0 +1,26 @@
+# 007 on the full 44k corpus (originals + augmented copies), as many papers train.
+experiment_id: 011-cnn-kaggle-full-corpus
+dataset_name: kaggle_alzheimer_4class
+corpus: full
+image_size_wh: [176, 208]   # augmented copies (180x180, 200x190) are resized to the originals' size
+original_filename_kinds: [named, indexed_export]
+holdout_fraction: 0.2   # drawn from the originals -> the same 41 held-out subjects as 007
+holdout_seed: 0
+test_fraction: 0.2
+seeds: [0, 1, 2, 3, 4]
+random_label_control: false   # compute budget: ~5x the images of 007
+bootstrap_seed: 0
+cnn:
+  arch: resnet18
+  epochs: 8
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto
+table:
+  table_file: table16-cnn-kaggle-full-corpus.tex
+  model_name: ResNet-18
+  corpus_desc: "the full 44{,}000-image Kaggle Alzheimer's corpus (originals and augmented copies with a recovered subject)"
+  label: tab:cnn-kaggle-full-corpus
+  split_unit: image

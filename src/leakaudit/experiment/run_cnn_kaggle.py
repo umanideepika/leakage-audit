@@ -16,6 +16,15 @@ Design:
             all its slices. A naive split can still score far above chance
             by recognising patients; a grouped split cannot.
 
+Config variants (same driver, same held-out subjects):
+  cnn.arch  resnet18 (007) or efficientnet_b0 (010): architecture check
+  corpus    originals (007, 010) or full (011): train on the whole 44k
+            corpus (originals + augmented copies), as many papers do. Only
+            images with a recovered subject can be placed in a grouped split,
+            so unresolved images are excluded from both arms, and every image
+            of a held-out subject is excluded from training. T is always the
+            held-out subjects' originals, so T is identical across 007/010/011.
+
 Reported per seed and arm: accuracy, macro-F1, macro one-vs-rest AUROC on R
 and T; per seed: Delta_inf / Delta_deg / Delta_tot on accuracy (the existing
 estimator) and an exact McNemar test of leak vs clean on the shared T.
@@ -109,17 +118,62 @@ def load_originals(root: Path, filename_kinds: list[str]) -> tuple[pd.DataFrame,
     return meta, images
 
 
+def load_full_corpus(root: Path, original_kinds: list[str], size_wh: tuple[int, int]) -> tuple[pd.DataFrame, np.ndarray, dict]:
+    """Every decodable image with a recovered subject, resized to `size_wh`
+    (width, height) where it differs. Adds an `is_original` column."""
+    kcfg = load_yaml(resolve("configs/data/kaggle_alzheimer_4class.yaml", root))
+    raw = resolve(kcfg["raw_dir"], root)
+    processed = resolve(kcfg["processed_dir"], root)
+    inv = pd.read_csv(processed / "inventory.csv")
+    subj = pd.read_csv(processed / "subject_assignments.csv")
+    inv = inv[inv["decodable"].astype(bool)]
+    meta = inv[["image_uid", "relative_path", "class_label", "filename_kind", "width", "height"]].merge(
+        subj[["image_uid", "subject_id"]], on="image_uid", how="left")
+    counts = {"n_corpus": len(meta), "n_unresolved_excluded": int(meta["subject_id"].isna().sum())}
+    meta = meta[meta["subject_id"].notna()].copy()
+    meta["is_original"] = meta["filename_kind"].isin(original_kinds)
+    # A copy whose label disagrees with its subject's originals has a wrong subject
+    # assignment (or a label error); either way it cannot be placed, so treat it as unresolved.
+    subject_label = meta[meta["is_original"]].drop_duplicates("subject_id").set_index("subject_id")["class_label"]
+    conflict = ~meta["is_original"] & (meta["subject_id"].map(subject_label) != meta["class_label"])
+    counts["n_label_conflict_excluded"] = int(conflict.sum())
+    meta = meta[~conflict].sort_values("image_uid").reset_index(drop=True)
+    counts["n_resized"] = int(((meta["width"] != size_wh[0]) | (meta["height"] != size_wh[1])).sum())
+
+    def _load(rel: str) -> np.ndarray:
+        img = Image.open(raw / rel).convert("L")
+        if img.size != tuple(size_wh):
+            img = img.resize(tuple(size_wh), Image.BILINEAR)
+        return np.asarray(img, dtype=np.uint8)
+
+    images = np.stack([_load(rel) for rel in meta["relative_path"]])
+    return meta, images, counts
+
+
 def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataFrame:
     cfg = load_yaml(resolve(str(config_path), root))
-    meta, images = load_originals(root, cfg["original_filename_kinds"])
-    subject_class = meta.drop_duplicates("subject_id").set_index("subject_id")["class_label"]
-    if (meta.groupby("subject_id")["class_label"].nunique() > 1).any():
-        raise ValueError("a subject has slices with different class labels")
+    corpus = cfg.get("corpus", "originals")
+    extra = {}
+    if corpus == "originals":
+        meta, images = load_originals(root, cfg["original_filename_kinds"])
+        meta["is_original"] = True
+    elif corpus == "full":
+        meta, images, extra = load_full_corpus(root, cfg["original_filename_kinds"], tuple(cfg["image_size_wh"]))
+    else:
+        raise ValueError(f"unknown corpus {corpus!r}")
+    # Hold-out drawn from the originals only, so it is the same 41 subjects for every corpus.
+    subject_class = meta[meta["is_original"]].drop_duplicates("subject_id").set_index("subject_id")["class_label"]
+    conflicts = meta.groupby("subject_id")["class_label"].nunique()
+    if (conflicts > 1).any():
+        raise ValueError(f"{int((conflicts > 1).sum())} subjects have images with different class labels")
 
     held = stratified_subject_holdout(subject_class, cfg["holdout_fraction"], cfg["holdout_seed"])
-    is_held = meta["subject_id"].isin(held).to_numpy()
-    work = meta[~is_held].reset_index(drop=True)
-    work_idx = np.flatnonzero(~is_held)
+    in_held_subject = meta["subject_id"].isin(held).to_numpy()
+    is_held = in_held_subject & meta["is_original"].to_numpy()  # T: held-out subjects' originals
+    is_work = ~in_held_subject  # never train on any copy of a held-out subject
+    extra["n_heldout_copies_excluded"] = int((in_held_subject & ~is_held).sum())
+    work = meta[is_work].reset_index(drop=True)
+    work_idx = np.flatnonzero(is_work)
     held_idx = np.flatnonzero(is_held)
     registry = pd.DataFrame({"image_uid": work["image_uid"], "group_id": work["subject_id"]})
     # Clean arm is stratified by class: with 1-2 subjects in the rarest class,
@@ -146,6 +200,13 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
             ):
                 fold = split.reindex(work["image_uid"]).to_numpy()
                 tr, te = work_idx[fold == "train"], work_idx[fold == "test"]
+                done = out / "trials" / f"{label_mode}_seed{seed}_{arm}.json"
+                if done.exists():  # resume: this trial finished in an earlier run
+                    saved = json.loads(done.read_text())
+                    rows.append(saved["row"])
+                    held_correct[arm] = np.array(saved["held_correct"], dtype=bool)
+                    print(f"[{label_mode} seed={seed} {arm}] resumed from {done.name}", flush=True)
+                    continue
                 t0 = time.time()
                 model = CNNClassifier(seed=seed, **cfg["cnn"]).fit(images[tr], labels[tr])
                 fit_s = time.time() - t0
@@ -161,6 +222,8 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
                         image_uid=meta["image_uid"].to_numpy()[idx], subject_id=meta["subject_id"].to_numpy()[idx],
                         y_true=labels[idx], target=target, arm=arm, seed=seed, label_mode=label_mode,
                     ).to_csv(out / "predictions" / f"{label_mode}_seed{seed}_{arm}_{target}.csv", index=False)
+                done.parent.mkdir(parents=True, exist_ok=True)
+                done.write_text(json.dumps({"row": rows[-1], "held_correct": held_correct[arm].tolist()}, default=lambda o: o.item()))
                 print(f"[{label_mode} seed={seed} {arm}] R_acc={r['acc']:.3f} T_acc={t['acc']:.3f} ({fit_s:.0f}s)", flush=True)
             mcnemar_rows.append({"label_mode": label_mode, "seed": seed, **mcnemar_exact(held_correct["leak"], held_correct["clean"])})
 
@@ -169,7 +232,8 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
     pd.DataFrame(mcnemar_rows).to_csv(out / "metrics" / "mcnemar_heldout.csv", index=False)
     summary = _summarize(trials, cfg.get("bootstrap_seed", 0))
     summary.to_csv(out / "metrics" / "summary.csv", index=False)
-    resolved = dict(cfg, n_heldout_subjects=len(held), n_working_subjects=int(registry["group_id"].nunique()))
+    resolved = dict(cfg, n_heldout_subjects=len(held), n_working_subjects=int(registry["group_id"].nunique()),
+                    n_working_images=len(work_idx), n_heldout_images=len(held_idx), **extra)
     (out / "config.resolved.yaml").write_text(yaml.safe_dump(resolved, sort_keys=False))
     (out / "metrics" / "heldout_subjects.json").write_text(json.dumps(sorted(held), indent=1))
     return summary
@@ -228,7 +292,9 @@ def subject_level_summary(out_dir: Path, bootstrap_seed: int = 0, n_resamples: i
     return out
 
 
-def write_table(out_dir: Path) -> Path:
+def write_table(out_dir: Path, table_file: str = "table9-cnn-kaggle-leakage.tex",
+                model_name: str = "ResNet-18", corpus_desc: str = "the 6{,}400 Kaggle Alzheimer's originals",
+                label: str = "tab:cnn-kaggle-leakage", split_unit: str = "slice") -> Path:
     """LaTeX table for the paper from metrics/trials.csv and
     metrics/summary_subject_level.csv (no hand-typed numbers)."""
     m = out_dir / "metrics"
@@ -240,12 +306,12 @@ def write_table(out_dir: Path) -> Path:
     names = {"true": "True labels", "subject_random": "Subject-level random labels"}
     lines = [
         r"\begin{table}[t]", r"\centering",
-        r"\caption{ResNet-18 on the 6{,}400 Kaggle Alzheimer's originals: naive slice-level split (leak) vs.\ "
+        rf"\caption{{{model_name} on {corpus_desc}: naive {split_unit}-level split (leak) vs.\ "
         r"class-stratified subject-level split (clean). R: own held-out fold; "
         rf"T: {n_held} subjects never trained on by any model. "
         rf"Means over {t['seed'].nunique()} seeds; $\Delta_\mathrm{{inf}}$ with subject-level 95\% BCa interval. "
         rf"Majority-class accuracy on T: {majority:.3f}.}}",
-        r"\label{tab:cnn-kaggle-leakage}",
+        rf"\label{{{label}}}",
         r"\begin{tabular}{llrrrrr}", r"\toprule",
         r"Labels & Arm & Acc.\ R & Acc.\ T & AUROC R & AUROC T & $\Delta_\mathrm{inf}$ (acc.) \\", r"\midrule",
     ]
@@ -261,7 +327,7 @@ def write_table(out_dir: Path) -> Path:
             lines.append(f"{label} & {arm} & {a['R_acc'].mean():.3f} & {a['T_acc'].mean():.3f} & "
                          f"{a['R_macro_auroc'].mean():.3f} & {a['T_macro_auroc'].mean():.3f} & {delta} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
-    path = out_dir / "tables" / "table9-cnn-kaggle-leakage.tex"
+    path = out_dir / "tables" / table_file
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines))
     return path
@@ -280,7 +346,7 @@ def main(argv: list[str] | None = None) -> None:
     if not args.summarize_only:
         print(run(root, args.config, args.max_seeds).T.to_string())
     print(subject_level_summary(out_dir, cfg.get("bootstrap_seed", 0)).T.to_string())
-    print(f"table: {write_table(out_dir)}")
+    print(f"table: {write_table(out_dir, **cfg.get('table', {}))}")
 
 
 if __name__ == "__main__":

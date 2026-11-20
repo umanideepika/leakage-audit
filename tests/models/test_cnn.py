@@ -46,3 +46,16 @@ def test_cnn_input_validation():
         CNNClassifier(seed=0, epochs=1, pretrained=False, device="cpu").fit(x, np.array(["A"] * len(x)))
     with pytest.raises(RuntimeError, match="before fit"):
         CNNClassifier(seed=0).predict_proba(x)
+
+
+def test_cnn_efficientnet_b0_trains_and_predicts_on_cpu():
+    x, y = _toy(n=16)
+    model = CNNClassifier(seed=0, epochs=1, batch_size=8, pretrained=False, device="cpu", arch="efficientnet_b0").fit(x, y)
+    proba = model.predict_proba(x)
+    assert proba.shape == (16, 2) and np.allclose(proba.sum(axis=1), 1, atol=1e-5)
+
+
+def test_cnn_rejects_unknown_arch():
+    x, y = _toy(n=16)
+    with pytest.raises(ValueError, match="unknown arch"):
+        CNNClassifier(seed=0, epochs=1, pretrained=False, device="cpu", arch="vgg").fit(x, y)

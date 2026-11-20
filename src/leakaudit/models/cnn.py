@@ -1,4 +1,4 @@
-"""CNN probe model (ResNet-18 via torchvision) with the same interface as the
+"""CNN probe model (ResNet-18 or EfficientNet-B0 via torchvision) with the same interface as the
 scikit-learn wrappers in `classifier.py`: `fit(X, y)`, `predict(X)`,
 `predict_proba(X)` with columns aligned to `classes_`.
 
@@ -7,7 +7,8 @@ Alzheimer's benchmark use CNNs, and leakage helps a model that can memorise
 a subject's slices far more than a low-capacity model on subject-level
 features (experiment 002 on the full OASIS-1 cohort found no detectable
 inflation for logistic regression). A leakage audit of that literature needs
-the same model class.
+the same model class. A second architecture (`arch="efficientnet_b0"`)
+checks that the result does not hinge on ResNet-18.
 
 Inputs are uint8 grayscale arrays of shape (N, H, W). They are scaled to
 [0, 1], replicated to 3 channels and ImageNet-normalised (the pretrained
@@ -27,6 +28,7 @@ import numpy as np
 
 _IMAGENET_MEAN = (0.485, 0.456, 0.406)
 _IMAGENET_STD = (0.229, 0.224, 0.225)
+ARCHITECTURES = ("resnet18", "efficientnet_b0")
 
 
 def _device(preference: str):
@@ -60,6 +62,7 @@ class CNNClassifier:
     lr: float = 3e-4
     weight_decay: float = 1e-4
     pretrained: bool = True  # ImageNet weights (downloaded once by torchvision and cached)
+    arch: str = "resnet18"  # one of ARCHITECTURES
     device: str = "auto"
     classes_: np.ndarray = field(default=None, init=False)
     train_losses_: list = field(default_factory=list, init=False)
@@ -68,11 +71,17 @@ class CNNClassifier:
 
     def _build(self, n_classes: int):
         import torch
-        from torchvision.models import ResNet18_Weights, resnet18
+        from torchvision import models
 
         torch.manual_seed(self.seed)
-        model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if self.pretrained else None)
-        model.fc = torch.nn.Linear(model.fc.in_features, n_classes)
+        if self.arch == "resnet18":
+            model = models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1 if self.pretrained else None)
+            model.fc = torch.nn.Linear(model.fc.in_features, n_classes)
+        elif self.arch == "efficientnet_b0":
+            model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.IMAGENET1K_V1 if self.pretrained else None)
+            model.classifier[-1] = torch.nn.Linear(model.classifier[-1].in_features, n_classes)
+        else:
+            raise ValueError(f"unknown arch {self.arch!r}; expected one of {ARCHITECTURES}")
         return model
 
     def fit(self, images: np.ndarray, labels: np.ndarray) -> "CNNClassifier":

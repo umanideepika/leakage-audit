@@ -1,0 +1,34 @@
+experiment_id: 010-cnn-efficientnet-b0
+dataset_name: kaggle_alzheimer_4class
+corpus: originals
+original_filename_kinds:
+- named
+- indexed_export
+holdout_fraction: 0.2
+holdout_seed: 0
+test_fraction: 0.2
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+random_label_control: true
+bootstrap_seed: 0
+cnn:
+  arch: efficientnet_b0
+  epochs: 8
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto
+table:
+  table_file: table15-cnn-efficientnet-b0.tex
+  model_name: EfficientNet-B0
+  label: tab:cnn-efficientnet-b0
+n_heldout_subjects: 41
+n_working_subjects: 159
+n_working_images: 5088
+n_heldout_images: 1312
+n_heldout_copies_excluded: 0
