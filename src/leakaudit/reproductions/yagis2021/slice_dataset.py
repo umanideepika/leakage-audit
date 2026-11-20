@@ -26,7 +26,7 @@ from leakaudit.experiment.oasis_l3_data import LABEL_COLUMN
 from leakaudit.features.image_features import PIXEL_FEATURE_COLUMNS, extract_pixel_features
 from leakaudit.identity.registry import build_oasis_identity
 from leakaudit.reproductions.yagis2021.analyze_format import load_analyze_volume
-from leakaudit.reproductions.yagis2021.slice_extraction import extract_and_write_slices
+from leakaudit.reproductions.yagis2021.slice_extraction import N_SLICES, SLICE_RANGE, extract_and_write_slices
 
 DATASET_NAME = "oasis1-yagis2021-slices"
 
@@ -36,7 +36,8 @@ def _labeled_subjects(clinical: pd.DataFrame) -> pd.DataFrame:
     return imaging_clinical.drop_duplicates("subject_id").set_index("subject_id")
 
 
-def build_slice_dataset(clinical: pd.DataFrame, raw_dir: Path, interim_dir: Path) -> tuple:
+def build_slice_dataset(clinical: pd.DataFrame, raw_dir: Path, interim_dir: Path,
+                        slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> tuple:
     """Returns (registry, feature_table, skipped_subjects).
 
     `registry`: M1-shaped (`identity.registry.IDENTITY_REGISTRY_COLUMNS`),
@@ -63,7 +64,8 @@ def build_slice_dataset(clinical: pd.DataFrame, raw_dir: Path, interim_dir: Path
 
         volume = load_analyze_volume(img_path)
         out_dir = interim_dir / subject_id
-        slice_rows = extract_and_write_slices(volume, out_dir, stem=f"{subject_id}_MR1_mpr-1")
+        slice_rows = extract_and_write_slices(volume, out_dir, stem=f"{subject_id}_MR1_mpr-1",
+                                              slice_range=slice_range, n_slices=n_slices)
 
         for row in slice_rows:
             rel_path = str(row["path"].relative_to(interim_dir))

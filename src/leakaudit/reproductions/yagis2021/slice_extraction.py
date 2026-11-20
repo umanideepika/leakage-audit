@@ -38,11 +38,11 @@ N_SLICES = 8
 _INTENSITY_CLIP_PERCENTILES = (1.0, 99.0)  # robust to a handful of extreme voxels, unlike a bare min/max stretch
 
 
-def slice_indices(depth: int = SLICE_RANGE[1]) -> list[int]:
-    lo, hi = SLICE_RANGE
+def slice_indices(depth: int = SLICE_RANGE[1], slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> list[int]:
+    lo, hi = slice_range
     if hi > depth:
         raise ValueError(f"SLICE_RANGE upper bound {hi} exceeds volume depth {depth}")
-    positions = np.linspace(lo, hi - 1, N_SLICES)
+    positions = np.linspace(lo, hi - 1, n_slices)
     return sorted({int(round(p)) for p in positions})
 
 
@@ -54,7 +54,8 @@ def _normalize_to_uint8(slice_2d: np.ndarray) -> np.ndarray:
     return scaled.astype(np.uint8)
 
 
-def extract_and_write_slices(volume: AnalyzeVolume, out_dir: Path, stem: str) -> list[dict]:
+def extract_and_write_slices(volume: AnalyzeVolume, out_dir: Path, stem: str,
+                             slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> list[dict]:
     """Writes one PNG per slice index to `out_dir / f"{stem}_slice{idx}.png"`.
     Returns a list of `{"slice_index": int, "path": Path}` in the order
     written. Idempotent: re-running overwrites the same filenames rather
@@ -63,7 +64,7 @@ def extract_and_write_slices(volume: AnalyzeVolume, out_dir: Path, stem: str) ->
     out_dir.mkdir(parents=True, exist_ok=True)
     depth = volume.data.shape[2]
     rows = []
-    for idx in slice_indices(depth):
+    for idx in slice_indices(depth, slice_range, n_slices):
         slice_2d = volume.data[:, :, idx]
         png = _normalize_to_uint8(slice_2d)
         path = out_dir / f"{stem}_slice{idx:03d}.png"

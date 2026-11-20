@@ -64,3 +64,8 @@ def test_is_idempotent_overwriting_rather_than_accumulating(tmp_path):
 
     written_files = list(tmp_path.glob("subj_slice*.png"))
     assert len(written_files) == len(slice_indices(SLICE_RANGE[1]))
+
+
+def test_slice_indices_accepts_custom_range_and_count():
+    assert slice_indices(depth=128, slice_range=(16, 112), n_slices=4) == [16, 48, 79, 111]
+    assert slice_indices(depth=128) == slice_indices()  # defaults unchanged
