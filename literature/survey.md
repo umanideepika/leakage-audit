@@ -12,6 +12,27 @@ This table is the skeleton of the related-work section.
 | rosenblatt2024connectome | 2024 | Nature Communications | Neuroimaging (connectomes) | Feature-selection, covariate, and subject leakage | Factorial pipeline-configuration comparison (400+ pipelines) | 4 large connectome datasets | Not stated in fetched summary | Confirms L1b/L3-shaped leakage dominates; corroborates LeakAudit's small-sample power problem |
 | priyanka2026patientaware | 2026 | Frontiers in Digital Health | Breast cancer histopathology | Group/subject leakage | Patient-aware 5-fold CV + formal significance testing (paired t-test, Wilcoxon, Bonferroni) | BreaKHis (82 patients) | Not stated in fetched summary | Template for "does model ranking survive a correct split?" — LeakAudit currently tests only one model family |
 | sasse2025leakage | 2025 | Journal of Big Data | General ML | Not yet reviewed (full text not fetched) | Not yet reviewed | Not yet reviewed | Not stated | Likely taxonomy comparison point — **note incomplete, do not cite yet** |
+| isler2026splitguard | 2026 | Code repo, manuscript under review | Alzheimer's MRI | Subject/near-duplicate/longitudinal leakage | Content matching + component-safe splitting (per repo description) | Kaggle AD, OASIS-1, ADNI | Repo now 404 | **Concurrent work — same Kaggle→OASIS-1 finding**; only the repo description was seen |
+| lincoln2025xdementnet | 2025 | arXiv | Alzheimer's MRI | None (uses image split) | — | Kaggle AD 6,400, OASIS, ADNI | Not checked | Quotes the corpus description: 2/28/70/100 subjects × 32 slices, source unnamed |
+| ramnarain2026cross | 2026 | MAKE | Alzheimer's MRI | Cross-cohort generalisation | Subject-level for ADNI/OASIS; image-level for Kaggle | ADNI, OASIS, Kaggle | Not checked | Shows the field still treats Kaggle as unsplittable by subject |
+| sifat2026multimodal | 2026 | arXiv | Alzheimer's MRI | Subject leakage | Subject IDs from slice captions | Different Kaggle OASIS-1 redistribution (86k slices) | Not checked | Distinct corpus; slice 99.19% vs subject 79.25% |
+| vangala2026scores | 2026 | arXiv | Brain-tumor MRI | Duplicate, patient, source–label | NCC ≥ 0.98, figshare PID recovery, header probe | Nickparvar, SARTAJ, Navoneel, Kermany CXR | "will be made available" | **Precedes our exp. 009**: 460/1600 (28.75%) vs our 453 (28.3%) |
+| uddin2026brain | 2026 | J Imaging Inform Med | Brain-tumor MRI | Duplicate + cross-dataset overlap | pHash + SSIM; ResNet-50 embeddings; blinded review | 7 brain-tumor datasets | Not checked | Second concurrent brain-tumor audit (abstract read only) |
+| li2026identity | 2026 | arXiv | Neuroimaging repositories | Identity duplication | Subject-level matching | National-scale repositories | Not checked | Background: identity matching as an audit tool (title/references only read) |
+| kaufman2012leakage | 2012 | ACM TKDD | General ML | Leakage formalization | — | — | — | Background (metadata verified via Crossref) |
+| saeb2017need | 2017 | GigaScience | Clinical ML | Record-wise vs subject-wise CV | — | — | — | Background (metadata verified via Crossref) |
+| roberts2021pitfalls | 2021 | Nat Mach Intell | COVID imaging | Pitfalls incl. duplicates/splits | Systematic review | — | — | Background (metadata verified via Crossref) |
+| varoquaux2022failures | 2022 | npj Digit Med | Medical imaging | Methodological failures | Review | — | — | Background (metadata verified via Crossref) |
+| tampu2022inflation | 2022 | Sci Data | OCT | Image- vs volume-level split | Controlled comparison | OCT | — | Background (metadata verified via Crossref) |
+| shim2021inflated | 2021 | Sci Rep | Neuropsychiatry | Feature-selection leakage | Controlled comparison | — | — | Background (metadata verified via Crossref) |
+| barz2020cifair | 2020 | J Imaging | Natural images | Train/test near-duplicates | Feature-space duplicate search | CIFAR | — | Background (metadata verified via Crossref) |
+| recht2019imagenet | 2019 | ICML | Natural images | Test-set reuse | New test set | ImageNet | — | Background (metadata verified via arXiv) |
+| oakdenrayner2020exploring | 2020 | Acad Radiol | Medical imaging | Label/provenance problems | Expert review | ChestX-ray14 etc. | — | Background (metadata verified via Crossref) |
+| gebru2021datasheets / paullada2021data | 2021 | CACM / Patterns | Dataset documentation | — | — | — | — | Background (metadata verified via Crossref) |
+| zhang2021understanding / geirhos2020shortcut / zech2018variable / degrave2021shortcuts | 2018–2021 | CACM / NMI / PLOS Med | Memorization and shortcuts | — | — | — | — | Background (metadata verified via Crossref) |
+| wachinger2015brainprint / schwarz2019identification | 2015 / 2019 | NeuroImage / NEJM | MRI re-identification | — | — | — | — | Background (metadata verified via Crossref) |
+| cheng2015brain | 2015 | PLOS ONE | Brain-tumor MRI | — | — | figshare brain tumor | — | Dataset source (metadata verified via Crossref) |
+| efron1987better / dietterich1998approximate | 1987 / 1998 | JASA / Neural Comput | Statistics | — | — | — | — | Methods (metadata verified via Crossref) |
 
 ## Column definitions
 
@@ -96,3 +117,13 @@ closed.
 as candidates but unread. This section should be revisited once at least the
 "Key papers" tier from each sub-area guide in the intake file has been
 individually verified.
+
+
+## 2026-11-20 literature pass (prior-work risk for TMLR)
+
+Searched (web, arXiv/PubMed paper index, GitHub, Kaggle) for prior reports that the Kaggle AD corpus is OASIS-1. Findings:
+1. The corpus description already gave 200 subjects × 32 slices (2/28/70/100) without naming the source (lincoln2025xdementnet quotes it).
+2. One concurrent work (isler2026splitguard) states the Kaggle → 200 OASIS-1 participants correspondence; its repository was unreachable on 2026-11-20 and no manuscript was found.
+3. No other paper found that names OASIS-1 as the parent of this 6,400/44,000-image corpus or releases a subject map; peer-reviewed work in Oct 2026 still splits it by image (ramnarain2026cross).
+4. The Brain Tumor case study (exp. 009) is preceded by vangala2026scores and uddin2026brain.
+Background rows marked "metadata verified" have DOI/title/venue checked against Crossref or arXiv but their full text was not read; cite them only for the general claims stated in the related-work section.
