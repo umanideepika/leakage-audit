@@ -97,7 +97,7 @@ class CNNClassifier:
         return model
 
     def _augment(self, xb, gen):
-        """Per-image random affine (rotation +-10 deg, shift +-10%, scale 0.9-1.1) and
+        """Per-image random affine (rotation +-10 deg, shift +-5% of the image width (theta units span 2), scale 0.9-1.1) and
         brightness/contrast jitter (+-10%), applied to the normalised batch."""
         import torch
         import torch.nn.functional as F

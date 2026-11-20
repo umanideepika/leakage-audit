@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{ResNet-18 (augmentation, 30 epochs, cosine schedule, early stopping) on the 6{,}400 Kaggle Alzheimer's originals: naive slice-level split (leak) vs.\ class-stratified subject-level split (clean). R: own held-out fold; T: 41 subjects never trained on by any model. Means over 5 seeds; $\Delta_\mathrm{inf}$ with subject-level 95\% BCa interval. Majority-class accuracy on T: 0.488.}
+\label{tab:cnn-strong-recipe}
+\begin{tabular}{llrrrrr}
+\toprule
+Labels & Arm & Acc.\ R & Acc.\ T & AUROC R & AUROC T & $\Delta_\mathrm{inf}$ (acc.) \\
+\midrule
+True labels & leak & 0.977 & 0.511 & 0.999 & 0.655 & 0.430 [0.343, 0.507] \\
+ & clean & 0.540 & 0.505 & 0.706 & 0.696 &  \\
+\bottomrule
+\end{tabular}
+\end{table}
