@@ -28,5 +28,5 @@ test_fraction: 0.2
 metric: auroc
 sesoi: 0.01
 bootstrap_seed: 0
-git_commit: d5a834c4e2fc18338e4ed0df982abc0cd9e3a452
+git_commit: 691fb752b0af2717db615b0754ee2ea6fc487acd
 skipped_subjects: []

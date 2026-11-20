@@ -180,7 +180,7 @@ def main() -> None:
     )
 
     # -- 3. Organic Δ_inf/Δ_deg/Δ_tot: zero synthetic injection --
-    organic_report, organic_failed = run_organic_quantification(
+    organic_report, organic_failed, organic_group, organic_group_error = run_organic_quantification(
         dataset_name=DATASET_NAME,
         leakage_type="L3",
         registry_working_set=registry_ws,
@@ -198,6 +198,7 @@ def main() -> None:
         bootstrap_seed=cfg["bootstrap_seed"],
         positive_label=POSITIVE_LABEL,
         sesoi=cfg.get("sesoi"),
+        group_col="subject_id",
     )
     if organic_report is not None:
         print(
@@ -205,7 +206,19 @@ def main() -> None:
             f"[{organic_report.delta_inf.lower:.4f}, {organic_report.delta_inf.upper:.4f}] "
             f"({organic_report.n_seeds}/{len(cfg['seeds'])} seeds ok)"
         )
-        _write_csv(organic_report.to_frame(), out_dir / "metrics" / "organic_quantification.csv")
+        organic_row = organic_report.to_frame()
+        organic_row["group_bootstrap_error"] = organic_group_error
+        if organic_group is not None:  # subject-level intervals next to the seed-level ones (same columns as 002-004)
+            for name, ci in organic_group.intervals.items():
+                organic_row[f"group_delta_{name}_lower"] = ci.lower
+                organic_row[f"group_delta_{name}_upper"] = ci.upper
+            organic_row["group_n_subjects"] = organic_group.n_groups
+            organic_row["group_n_resamples_used"] = organic_group.n_resamples_used
+            print(
+                f"organic Δ_inf subject-level interval [{organic_group.intervals['inf'].lower:.4f}, "
+                f"{organic_group.intervals['inf'].upper:.4f}] ({organic_group.n_groups} subjects)"
+            )
+        _write_csv(organic_row, out_dir / "metrics" / "organic_quantification.csv")
     else:
         print(f"organic quantification undecided: only {len(cfg['seeds']) - len(organic_failed)} seeds survived")
     for seed, reason in organic_failed:

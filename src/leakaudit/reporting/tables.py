@@ -224,10 +224,15 @@ def table7_organic_validation(root) -> None:
         ["Structural detector, FPR", f"{detectors.iloc[0]['false_positive_rate']:.2f}", "organic"],
         ["Anomaly-threshold, detection rate", f"{detectors.iloc[1]['detection_rate']:.2f}", "organic; threshold not held-out tuned"],
         [
-            "$\\Delta_\\mathrm{inf}$",
+            "$\\Delta_\\mathrm{inf}$, seed-level interval",
             _fmt_ci(organic["delta_inf_point"], organic["delta_inf_ci_low"], organic["delta_inf_ci_high"]),
             "organic",
         ],
+        *([[
+            "$\\Delta_\\mathrm{inf}$, subject-level interval",
+            _fmt_ci(organic["delta_inf_point"], organic["group_delta_inf_lower"], organic["group_delta_inf_upper"]),
+            "organic",
+        ]] if "group_delta_inf_lower" in organic.index and pd.notna(organic["group_delta_inf_lower"]) else []),
         [
             "$\\Delta_\\mathrm{inf}$ (reference)",
             _fmt_ci(injected["delta_inf_point"], injected["delta_inf_ci_low"], injected["delta_inf_ci_high"]),

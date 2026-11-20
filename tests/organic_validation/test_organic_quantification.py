@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 import pandas as pd
 
@@ -137,3 +138,24 @@ def test_failed_seeds_are_reported_not_silently_dropped():
     for seed, reason in failed:
         assert isinstance(seed, int)
         assert isinstance(reason, str) and reason
+
+
+def test_group_col_adds_subject_level_interval_and_keeps_seed_level_report():
+    registry = _registry(n_subjects=200)
+    ft = _separable_feature_table(registry)
+    ft["subject_id"] = registry["group_id"].to_numpy()
+    d_ref = _d_ref_table(n=200)
+    d_ref["subject_id"] = [f"r{i}" for i in range(len(d_ref))]
+    kwargs = dict(dataset_name="synthetic", leakage_type="L3", registry_working_set=registry,
+                  feature_table=ft, d_ref_feature_table=d_ref, seeds=list(range(6)), **_COMMON_KWARGS)
+
+    plain_report, plain_failed = run_organic_quantification(**kwargs)
+    report, failed, group, error = run_organic_quantification(**kwargs, group_col="subject_id",
+                                                              group_bootstrap_resamples=200)
+
+    assert error is None and group is not None
+    assert failed == plain_failed
+    assert report.delta_inf.point_estimate == pytest.approx(plain_report.delta_inf.point_estimate)
+    assert set(group.intervals) == {"inf", "deg", "tot"}
+    ci = group.intervals["inf"]
+    assert ci.lower <= ci.point_estimate <= ci.upper
