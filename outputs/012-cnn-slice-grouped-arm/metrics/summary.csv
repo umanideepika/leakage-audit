@@ -1,0 +1,2 @@
+label_mode,arm,R_acc,T_acc,R_macro_auroc,T_macro_auroc
+true,slice,0.9458109909190524,0.5263719512195122,0.997602369610011,0.6651488547350364

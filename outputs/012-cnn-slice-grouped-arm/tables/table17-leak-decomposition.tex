@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Decomposition of accuracy inflation on the full Kaggle corpus (ResNet-18). Arms: image-level split (leak), slice-grouped split that keeps every copy of a slice on one side (slice), subject-grouped split (clean). R: own test fold; T: held-out subjects. $\Delta_\mathrm{inf}$ with subject-level 95\% BCa intervals; the two components sum to the total.}
+\label{tab:leak-decomposition}
+\begin{tabular}{lrr}
+\toprule
+Arm & Acc.\ R & Acc.\ T \\
+\midrule
+leak & 0.964 & 0.540 \\
+slice & 0.946 & 0.526 \\
+clean & 0.472 & 0.518 \\
+\midrule
+Component & \multicolumn{2}{r}{$\Delta_\mathrm{inf}$ (acc.)} \\
+\midrule
+total (leak vs clean) & \multicolumn{2}{r}{0.470 [0.393, 0.542]} \\
+copies (leak vs slice) & \multicolumn{2}{r}{0.004 [-0.021, 0.033]} \\
+patient (slice vs clean) & \multicolumn{2}{r}{0.465 [0.398, 0.537]} \\
+\bottomrule
+\end{tabular}
+\end{table}

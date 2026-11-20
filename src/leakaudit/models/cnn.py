@@ -97,7 +97,7 @@ class CNNClassifier:
         return model
 
     def _augment(self, xb, gen):
-        """Per-image random affine (rotation +-10 deg, shift +-5%, scale 0.9-1.1) and
+        """Per-image random affine (rotation +-10 deg, shift +-10%, scale 0.9-1.1) and
         brightness/contrast jitter (+-10%), applied to the normalised batch."""
         import torch
         import torch.nn.functional as F
@@ -109,7 +109,10 @@ class CNNClassifier:
         cos, sin = torch.cos(ang) / sc, torch.sin(ang) / sc
         theta = torch.stack([torch.stack([cos, -sin, tx], 1), torch.stack([sin, cos, ty], 1)], 1).to(xb.device)
         grid = F.affine_grid(theta, list(xb.shape), align_corners=False)
-        out = F.grid_sample(xb, grid, align_corners=False, padding_mode="border")
+        # Pad with each image's minimum (its black background); MPS has no "border" mode,
+        # and zero is not black after normalisation.
+        lo = xb.amin(dim=(1, 2, 3), keepdim=True)
+        out = F.grid_sample(xb - lo, grid, align_corners=False, padding_mode="zeros") + lo
         contrast = (torch.rand(n, 1, 1, 1, generator=gen) * 0.2 + 0.9).to(xb.device)
         bright = (torch.rand(n, 1, 1, 1, generator=gen) * 0.2 - 0.1).to(xb.device)
         return out * contrast + bright
