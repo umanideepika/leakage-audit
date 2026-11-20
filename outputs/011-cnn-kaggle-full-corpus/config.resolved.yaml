@@ -1,0 +1,44 @@
+experiment_id: 011-cnn-kaggle-full-corpus
+dataset_name: kaggle_alzheimer_4class
+corpus: full
+image_size_wh:
+- 176
+- 208
+original_filename_kinds:
+- named
+- indexed_export
+holdout_fraction: 0.2
+holdout_seed: 0
+test_fraction: 0.2
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+random_label_control: false
+bootstrap_seed: 0
+cnn:
+  arch: resnet18
+  epochs: 8
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto
+table:
+  table_file: table16-cnn-kaggle-full-corpus.tex
+  model_name: ResNet-18
+  corpus_desc: the full 44{,}000-image Kaggle Alzheimer's corpus (originals and augmented
+    copies with a recovered subject)
+  label: tab:cnn-kaggle-full-corpus
+  split_unit: image
+n_heldout_subjects: 41
+n_working_subjects: 159
+n_working_images: 25735
+n_heldout_images: 1312
+n_corpus: 44000
+n_unresolved_excluded: 9195
+n_label_conflict_excluded: 1
+n_resized: 28362
+n_heldout_copies_excluded: 7757

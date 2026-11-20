@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{ResNet-18 on the full 44{,}000-image Kaggle Alzheimer's corpus (originals and augmented copies with a recovered subject): naive image-level split (leak) vs.\ class-stratified subject-level split (clean). R: own held-out fold; T: 41 subjects never trained on by any model. Means over 5 seeds; $\Delta_\mathrm{inf}$ with subject-level 95\% BCa interval. Majority-class accuracy on T: 0.488.}
+\label{tab:cnn-kaggle-full-corpus}
+\begin{tabular}{llrrrrr}
+\toprule
+Labels & Arm & Acc.\ R & Acc.\ T & AUROC R & AUROC T & $\Delta_\mathrm{inf}$ (acc.) \\
+\midrule
+True labels & leak & 0.964 & 0.540 & 0.999 & 0.671 & 0.470 [0.393, 0.542] \\
+ & clean & 0.472 & 0.518 & 0.652 & 0.649 &  \\
+\bottomrule
+\end{tabular}
+\end{table}

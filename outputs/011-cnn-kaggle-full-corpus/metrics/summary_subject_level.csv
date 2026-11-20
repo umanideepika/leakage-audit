@@ -1,0 +1,2 @@
+label_mode,n_subjects,n_seeds,n_resamples_used,delta_inf_acc,group_delta_inf_lo,group_delta_inf_hi,delta_deg_acc,group_delta_deg_lo,group_delta_deg_hi,delta_tot_acc,group_delta_tot_lo,group_delta_tot_hi
+true,200,5,2000,0.4697568037889148,0.3932145701370926,0.5415938087676709,-0.02195121951219512,-0.05704447541688088,0.009363466884448607,0.49170802330110996,0.42531091217970857,0.5622861539173497
