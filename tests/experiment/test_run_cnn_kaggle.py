@@ -210,3 +210,83 @@ def test_run_resumes_finished_trials_without_refitting(tmp_path, monkeypatch):
     trials_second = pd.read_csv(tmp_path / "outputs/exp/metrics/trials.csv")
     pd.testing.assert_frame_equal(trials_first, trials_second)
     pd.testing.assert_frame_equal(first, second)
+
+
+def test_slice_arm_keeps_every_slice_group_on_one_side():
+    from leakaudit.experiment.run_cnn_kaggle import _arm_split
+
+    n = 400
+    uids = pd.Series([f"u{i:03d}" for i in range(n)])
+    subjects = pd.Series([f"s{i % 20}" for i in range(n)])
+    slices = pd.Series([f"s{i % 20}@{(i // 20) % 5}" for i in range(n)])  # 5 slices per subject, 4 copies each
+    cls = pd.Series([["A", "B"][(i % 20) % 2] for i in range(n)])
+    fold = _arm_split("slice", uids, subjects, slices, cls, seed=0, fraction=0.2)
+    sides = pd.DataFrame({"slice": slices.to_numpy(), "fold": fold.reindex(uids).to_numpy()})
+    assert (sides.groupby("slice")["fold"].nunique() == 1).all()
+    by_subject = pd.DataFrame({"s": subjects.to_numpy(), "fold": sides["fold"]}).groupby("s")["fold"].nunique()
+    assert (by_subject > 1).any()  # patients do cross: that is the point of this arm
+
+
+def test_decomposition_components_sum_to_total():
+    from leakaudit.experiment.leak_decomposition import decompose
+
+    rng = np.random.default_rng(0)
+
+    def arm(p_r, p_t):
+        rows = []
+        for seed in range(3):
+            for target, p in (("R", p_r), ("T", p_t)):
+                for g in range(30):
+                    for _ in range(4):
+                        rows.append({"seed": seed, "arm": "x", "target": target, "group_id": f"g{g}",
+                                     "correct": rng.random() < p})
+        return pd.DataFrame(rows)
+
+    leak, slice_, clean = arm(0.95, 0.55), arm(0.75, 0.55), arm(0.55, 0.53)
+    dec = decompose(leak, slice_, clean, n_resamples=200).set_index("component")
+    total = dec.loc["total (leak vs clean)", "delta_inf"]
+    parts = dec.loc["copies (leak vs slice)", "delta_inf"] + dec.loc["patient (slice vs clean)", "delta_inf"]
+    assert total == pytest.approx(parts, abs=1e-9)
+
+
+def test_run_with_validation_draws_val_inside_train_at_the_arm_unit(tmp_path, monkeypatch):
+    import leakaudit.experiment.run_cnn_kaggle as m
+
+    classes = np.array(["A", "B"])
+    meta = pd.DataFrame({
+        "image_uid": [f"u{i:03d}" for i in range(160)],
+        "subject_id": [f"s{i // 4}" for i in range(160)],
+        "class_label": [classes[(i // 4) % 2] for i in range(160)],
+    })
+    images = np.arange(160, dtype=np.uint8).reshape(160, 1, 1).repeat(4, 1).repeat(4, 2)
+    cfg = {"experiment_id": "exp", "corpus": "originals", "original_filename_kinds": ["named"],
+           "holdout_fraction": 0.2, "holdout_seed": 0, "test_fraction": 0.25, "seeds": [0],
+           "random_label_control": False, "bootstrap_seed": 0, "cnn": {}, "validation": {"fraction": 0.2}}
+    seen = {}
+
+    class FakeCNN:
+        def __init__(self, seed, **kw):
+            pass
+
+        def fit(self, X, y, val_images=None, val_labels=None):
+            seen.setdefault("calls", []).append((X[:, 0, 0].copy(), val_images[:, 0, 0].copy()))
+            self.classes_, self.train_losses_, self.best_epoch_ = classes, [0.5], 3
+            return self
+
+        def predict_proba(self, X):
+            return np.tile([0.6, 0.4], (len(X), 1))
+
+    monkeypatch.setattr(m, "load_yaml", lambda path: cfg)
+    monkeypatch.setattr(m, "load_originals", lambda root, kinds: (meta.copy(), images))
+    monkeypatch.setattr(m, "CNNClassifier", FakeCNN)
+    monkeypatch.setattr(m, "resolve", lambda p, root: tmp_path / p)
+    m.run(tmp_path, tmp_path / "cfg.yaml")
+
+    subj = meta["subject_id"].to_numpy()
+    (leak_tr, leak_va), (clean_tr, clean_va) = seen["calls"]
+    for tr, va in ((leak_tr, leak_va), (clean_tr, clean_va)):
+        assert len(va) > 0 and not set(tr) & set(va)
+    # clean arm: validation subjects never appear in its fitting set
+    assert not set(subj[clean_tr]) & set(subj[clean_va])
+    trials = pd.read_csv(tmp_path / "outputs/exp/metrics/trials.csv")
+    assert (trials["n_val"] > 0).all() and (trials["best_epoch"] == 3).all()

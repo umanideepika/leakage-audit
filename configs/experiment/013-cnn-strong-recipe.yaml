@@ -1,0 +1,31 @@
+# 013: 007 with a stronger training recipe, to test whether the low unseen-patient
+# accuracy (~0.52) is an artifact of the deliberately plain recipe.
+experiment_id: 013-cnn-strong-recipe
+dataset_name: kaggle_alzheimer_4class
+corpus: originals
+original_filename_kinds: [named, indexed_export]
+holdout_fraction: 0.2   # same draw as 007 -> the same 41 held-out subjects
+holdout_seed: 0
+test_fraction: 0.2
+seeds: [0, 1, 2, 3, 4]
+random_label_control: false
+bootstrap_seed: 0
+arms: [leak, clean]
+validation:
+  fraction: 0.15        # drawn inside each arm's training fold at the arm's own unit (images for leak, subjects for clean)
+cnn:
+  arch: resnet18
+  epochs: 30
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto
+  augment: true         # random affine (+-10 deg, +-5% shift, 0.9-1.1 scale) + brightness/contrast +-10%
+  label_smoothing: 0.1
+  schedule: cosine
+  patience: 8           # early stopping on validation accuracy; best epoch restored
+table:
+  table_file: table18-cnn-strong-recipe.tex
+  model_name: ResNet-18 (augmentation, 30 epochs, cosine schedule, early stopping)
+  label: tab:cnn-strong-recipe

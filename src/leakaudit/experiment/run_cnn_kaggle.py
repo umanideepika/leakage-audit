@@ -150,6 +150,44 @@ def load_full_corpus(root: Path, original_kinds: list[str], size_wh: tuple[int, 
     return meta, images, counts
 
 
+def slice_groups(root: Path, image_uids: pd.Series) -> pd.Series:
+    """Group id per image for the slice-grouped arm: its OASIS-1 slice
+    ("<subject>@<z>", from `audits.kaggle_leak_mechanism.slice_keys`), or, where
+    the slice is unknown, its near-duplicate cluster, so that copies are never
+    split from each other even when their slice cannot be determined."""
+    from leakaudit.audits.kaggle_leak_mechanism import slice_keys
+
+    kcfg = load_yaml(resolve("configs/data/kaggle_alzheimer_4class.yaml", root))
+    processed = resolve(kcfg["processed_dir"], root)
+    assignments = pd.read_csv(processed / "subject_assignments.csv")
+    key = slice_keys(
+        assignments,
+        pd.read_csv(processed / "oasis_crosslink.csv"),
+        pd.read_csv(processed / "augmented_links.csv"),
+        pd.read_csv(processed / "fuzzy_candidate_pairs.csv", usecols=["image_uid_a", "image_uid_b", "passes_confirmation"]),
+    )
+    cluster = assignments.set_index("image_uid")["fuzzy_cluster_id"]
+    uids = pd.Index(image_uids)
+    k = key.reindex(uids)
+    fallback = "cluster:" + cluster.reindex(uids).astype(str)
+    return pd.Series(np.where(k.notna(), k, fallback), index=uids)
+
+
+def _arm_split(arm: str, uids: pd.Series, subjects: pd.Series, slices: pd.Series | None,
+               cls: pd.Series, seed: int, fraction: float) -> pd.Series:
+    """train/test fold per image uid for one arm: image-level (leak), slice-grouped
+    (slice) or subject-grouped (clean); grouped arms are class-stratified."""
+    if arm == "leak":
+        return random_split(uids.tolist(), seed, fraction)
+    groups = subjects if arm == "clean" else slices
+    if groups is None:
+        raise ValueError(f"arm {arm!r} needs slice groups")
+    reg = pd.DataFrame({"image_uid": uids.to_numpy(), "group_id": groups.to_numpy()})
+    strata = pd.Series(cls.to_numpy(), index=groups.to_numpy())
+    strata = strata[~strata.index.duplicated()]
+    return stratified_grouped_split(reg, strata, seed, fraction)
+
+
 def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataFrame:
     cfg = load_yaml(resolve(str(config_path), root))
     corpus = cfg.get("corpus", "originals")
@@ -180,6 +218,12 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
     # an unstratified grouped split can leave a class absent from training.
     work_strata = subject_class.loc[registry["group_id"].unique()]
 
+    arms = cfg.get("arms", ["leak", "clean"])
+    unknown = set(arms) - {"leak", "slice", "clean"}
+    if unknown:
+        raise ValueError(f"unknown arms {sorted(unknown)}")
+    work_slices = slice_groups(root, work["image_uid"]).reset_index(drop=True) if "slice" in arms else None
+    val_fraction = (cfg.get("validation") or {}).get("fraction")
     seeds = cfg["seeds"][: max_seeds] if max_seeds else cfg["seeds"]
     label_modes = ["true"] + (["subject_random"] if cfg.get("random_label_control", True) else [])
     out = resolve(f"outputs/{cfg['experiment_id']}", root)
@@ -194,10 +238,9 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
             else:
                 labels = meta["subject_id"].map(subject_random_labels(subject_class, seed)).to_numpy()
             held_correct = {}
-            for arm, split in (
-                ("leak", random_split(work["image_uid"].tolist(), seed, cfg["test_fraction"])),
-                ("clean", stratified_grouped_split(registry, work_strata, seed, cfg["test_fraction"])),
-            ):
+            for arm in arms:
+                split = _arm_split(arm, work["image_uid"], work["subject_id"], work_slices,
+                                   work["class_label"], seed, cfg["test_fraction"])
                 fold = split.reindex(work["image_uid"]).to_numpy()
                 tr, te = work_idx[fold == "train"], work_idx[fold == "test"]
                 done = out / "trials" / f"{label_mode}_seed{seed}_{arm}.json"
@@ -207,13 +250,24 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
                     held_correct[arm] = np.array(saved["held_correct"], dtype=bool)
                     print(f"[{label_mode} seed={seed} {arm}] resumed from {done.name}", flush=True)
                     continue
+                fit_kw, n_val = {}, 0
+                if val_fraction:  # validation drawn inside the arm's training fold, at the arm's own split unit
+                    in_tr = fold == "train"
+                    sub = _arm_split(arm, work["image_uid"][in_tr].reset_index(drop=True),
+                                     work["subject_id"][in_tr].reset_index(drop=True),
+                                     None if work_slices is None else work_slices[in_tr].reset_index(drop=True),
+                                     work["class_label"][in_tr].reset_index(drop=True), seed + 1000, val_fraction)
+                    sub_fold = sub.reindex(work["image_uid"][in_tr]).to_numpy()
+                    va, tr = tr[sub_fold == "test"], tr[sub_fold == "train"]
+                    fit_kw, n_val = {"val_images": images[va], "val_labels": labels[va]}, len(va)
                 t0 = time.time()
-                model = CNNClassifier(seed=seed, **cfg["cnn"]).fit(images[tr], labels[tr])
+                model = CNNClassifier(seed=seed, **cfg["cnn"]).fit(images[tr], labels[tr], **fit_kw)
                 fit_s = time.time() - t0
                 p_r, p_t = model.predict_proba(images[te]), model.predict_proba(images[held_idx])
                 r, t = scores(labels[te], p_r, model.classes_), scores(labels[held_idx], p_t, model.classes_)
                 held_correct[arm] = model.classes_[p_t.argmax(axis=1)] == labels[held_idx]
                 rows.append({"label_mode": label_mode, "seed": seed, "arm": arm, "n_train": len(tr), "n_test": len(te),
+                             "n_val": n_val, "best_epoch": getattr(model, "best_epoch_", None),
                              "n_heldout": len(held_idx), "fit_seconds": round(fit_s, 1),
                              "final_train_loss": model.train_losses_[-1],
                              **{f"R_{k}": v for k, v in r.items()}, **{f"T_{k}": v for k, v in t.items()}})
@@ -225,12 +279,14 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
                 done.parent.mkdir(parents=True, exist_ok=True)
                 done.write_text(json.dumps({"row": rows[-1], "held_correct": held_correct[arm].tolist()}, default=lambda o: o.item()))
                 print(f"[{label_mode} seed={seed} {arm}] R_acc={r['acc']:.3f} T_acc={t['acc']:.3f} ({fit_s:.0f}s)", flush=True)
-            mcnemar_rows.append({"label_mode": label_mode, "seed": seed, **mcnemar_exact(held_correct["leak"], held_correct["clean"])})
+            if {"leak", "clean"} <= set(held_correct):
+                mcnemar_rows.append({"label_mode": label_mode, "seed": seed, **mcnemar_exact(held_correct["leak"], held_correct["clean"])})
 
     trials = pd.DataFrame(rows)
     trials.to_csv(out / "metrics" / "trials.csv", index=False)
     pd.DataFrame(mcnemar_rows).to_csv(out / "metrics" / "mcnemar_heldout.csv", index=False)
-    summary = _summarize(trials, cfg.get("bootstrap_seed", 0))
+    summary = (_summarize(trials, cfg.get("bootstrap_seed", 0)) if {"leak", "clean"} <= set(arms)
+               else trials.groupby(["label_mode", "arm"])[["R_acc", "T_acc", "R_macro_auroc", "T_macro_auroc"]].mean().reset_index())
     summary.to_csv(out / "metrics" / "summary.csv", index=False)
     resolved = dict(cfg, n_heldout_subjects=len(held), n_working_subjects=int(registry["group_id"].nunique()),
                     n_working_images=len(work_idx), n_heldout_images=len(held_idx), **extra)
@@ -345,8 +401,9 @@ def main(argv: list[str] | None = None) -> None:
     out_dir = resolve(f"outputs/{cfg['experiment_id']}", root)
     if not args.summarize_only:
         print(run(root, args.config, args.max_seeds).T.to_string())
-    print(subject_level_summary(out_dir, cfg.get("bootstrap_seed", 0)).T.to_string())
-    print(f"table: {write_table(out_dir, **cfg.get('table', {}))}")
+    if {"leak", "clean"} <= set(cfg.get("arms", ["leak", "clean"])):
+        print(subject_level_summary(out_dir, cfg.get("bootstrap_seed", 0)).T.to_string())
+        print(f"table: {write_table(out_dir, **cfg.get('table', {}))}")
 
 
 if __name__ == "__main__":

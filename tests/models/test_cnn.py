@@ -59,3 +59,29 @@ def test_cnn_rejects_unknown_arch():
     x, y = _toy(n=16)
     with pytest.raises(ValueError, match="unknown arch"):
         CNNClassifier(seed=0, epochs=1, pretrained=False, device="cpu", arch="vgg").fit(x, y)
+
+
+def test_strong_recipe_early_stops_and_restores_best_epoch():
+    x, y = _toy()
+    vx, vy = _toy(n=16, seed=1)
+    model = CNNClassifier(seed=0, epochs=12, batch_size=16, lr=1e-3, pretrained=False, device="cpu",
+                          augment=True, label_smoothing=0.1, schedule="cosine", patience=2).fit(x, y, vx, vy)
+    assert len(model.val_accs_) <= 12
+    assert model.best_epoch_ == int(np.argmax(model.val_accs_))
+    # the restored weights are the best epoch's: its validation accuracy is reproduced
+    assert (model.predict(vx) == vy).mean() == pytest.approx(max(model.val_accs_))
+
+
+def test_patience_without_validation_data_is_rejected():
+    x, y = _toy()
+    with pytest.raises(ValueError, match="needs val_images"):
+        CNNClassifier(seed=0, epochs=1, pretrained=False, device="cpu", patience=2).fit(x, y)
+
+
+def test_augmentation_keeps_shape_and_changes_pixels():
+    x, _ = _toy(n=4)
+    from leakaudit.models.cnn import _to_tensor
+    model = CNNClassifier(seed=0, pretrained=False, device="cpu")
+    xb = _to_tensor(x, torch.device("cpu"))
+    out = model._augment(xb, torch.Generator().manual_seed(0))
+    assert out.shape == xb.shape and not torch.allclose(out, xb)
