@@ -1,0 +1,48 @@
+experiment_id: 014-cnn-binary-task
+dataset_name: kaggle_alzheimer_4class
+corpus: originals
+original_filename_kinds:
+- named
+- indexed_export
+holdout_fraction: 0.2
+holdout_seed: 0
+test_fraction: 0.2
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+random_label_control: false
+bootstrap_seed: 0
+arms:
+- leak
+- clean
+label_map:
+  NonDemented: NonDemented
+  VeryMildDemented: Demented
+  MildDemented: Demented
+  ModerateDemented: Demented
+validation:
+  fraction: 0.15
+cnn:
+  arch: resnet18
+  epochs: 30
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  pretrained: true
+  device: auto
+  augment: true
+  label_smoothing: 0.1
+  schedule: cosine
+  patience: 8
+table:
+  table_file: table19-cnn-binary-task.tex
+  model_name: ResNet-18 (strong recipe, NonDemented vs.\ Demented)
+  label: tab:cnn-binary-task
+n_heldout_subjects: 41
+n_working_subjects: 159
+n_working_images: 5088
+n_heldout_images: 1312
+n_heldout_copies_excluded: 0
