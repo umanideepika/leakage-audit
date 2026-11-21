@@ -260,6 +260,60 @@ def fig_cnn_accuracy(root: Path) -> None:
     savefig(fig, 17, "cnn-accuracy")
 
 
+# (experiment, naive arm, label) for the summary figure; rows are skipped if an experiment has not been run.
+SUMMARY_ROWS = (
+    ("007-cnn-kaggle-leakage", "leak", "ResNet-18, 4 classes"),
+    ("010-cnn-efficientnet-b0", "leak", "EfficientNet-B0, 4 classes"),
+    ("013-cnn-strong-recipe", "leak", "ResNet-18 strong recipe, 4 classes"),
+    ("011-cnn-kaggle-full-corpus", "leak", "ResNet-18, full 44k corpus"),
+    ("012-cnn-slice-grouped-arm", "slice", "  ... copies of a slice kept together"),
+    ("014-cnn-binary-task", "leak", "ResNet-18 strong recipe, binary"),
+)
+
+
+def fig_cnn_summary(root: Path) -> None:
+    """Reported (naive own-fold) vs unseen-patient accuracy for every CNN setting."""
+    rows = []
+    for exp, arm, label in SUMMARY_ROWS:
+        tp = resolve(f"outputs/{exp}/metrics/trials.csv", root)
+        if not tp.exists():
+            continue
+        t = pd.read_csv(tp, dtype={"label_mode": str})
+        t = t[t["label_mode"] == "true"]
+        held_f = next(resolve(f"outputs/{exp}/predictions", root).glob(f"true_seed*_{arm}_T.csv"))
+        majority = pd.read_csv(held_f, dtype={"y_true": str})["y_true"].value_counts(normalize=True).max()
+        naive = t[t["arm"] == arm]
+        clean = t[t["arm"] == "clean"]
+        rows.append((label, naive["R_acc"], naive["T_acc"], clean["T_acc"] if len(clean) else None, majority))
+    apply_style()
+    fig, ax = plt.subplots(figsize=(7.2, 0.55 * len(rows) + 1.1))
+    for i, (label, r, tn, tc, maj) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([tn.mean(), r.mean()], [y, y], color=COLORS["vermillion"], lw=1.5, alpha=0.5, zorder=1)
+        ax.plot([maj, maj], [y - 0.3, y + 0.3], color="grey", lw=1.2, zorder=1)
+        for vals, kw in ((r, dict(color=COLORS["vermillion"], marker="o")),
+                         (tn, dict(facecolor="white", edgecolor=COLORS["vermillion"], marker="o")),
+                         (tc, dict(color=COLORS["blue"], marker="D"))):
+            if vals is None:
+                continue
+            ax.errorbar(vals.mean(), y, xerr=[[vals.mean() - vals.min()], [vals.max() - vals.mean()]],
+                        fmt="none", ecolor="black", elinewidth=0.8, capsize=2, zorder=2)
+            ax.scatter(vals.mean(), y, s=46, zorder=3, linewidths=1.4, **kw)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows][::-1])
+    ax.set_xlim(0.4, 1.02)
+    ax.set_xlabel("accuracy (mean over seeds; whiskers: seed range)")
+    handles = [
+        plt.Line2D([], [], ls="none", marker="o", color=COLORS["vermillion"], label="naive split, own test fold (reported)"),
+        plt.Line2D([], [], ls="none", marker="o", markerfacecolor="white", markeredgecolor=COLORS["vermillion"], label="naive split, unseen patients"),
+        plt.Line2D([], [], ls="none", marker="D", color=COLORS["blue"], label="subject split, unseen patients"),
+        plt.Line2D([], [], color="grey", lw=1.2, label="majority-class rate"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.22 - 0.02 * (6 - len(rows))), ncol=2, fontsize=8, frameon=False)
+    ax.grid(axis="x", alpha=0.3)
+    fig.tight_layout()
+    savefig(fig, 18, "cnn-summary")
+
+
 def main() -> None:
     root = find_repo_root()
     s = snapshot_identity(root)
@@ -271,6 +325,7 @@ def main() -> None:
     fig_crosslink_examples(root)
     fig_detector_dose_response(root)
     fig_cnn_accuracy(root)
+    fig_cnn_summary(root)
     print("tmlr artifacts written")
 
 
