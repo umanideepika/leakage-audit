@@ -226,6 +226,13 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
     val_fraction = (cfg.get("validation") or {}).get("fraction")
     seeds = cfg["seeds"][: max_seeds] if max_seeds else cfg["seeds"]
     label_modes = ["true"] + (["subject_random"] if cfg.get("random_label_control", True) else [])
+    label_map = cfg.get("label_map")
+    if label_map:
+        missing = set(meta["class_label"]) - set(label_map)
+        if missing:
+            raise ValueError(f"label_map has no entry for {sorted(missing)}")
+        if cfg.get("random_label_control", True):
+            raise ValueError("label_map is only supported with random_label_control: false")
     out = resolve(f"outputs/{cfg['experiment_id']}", root)
     (out / "predictions").mkdir(parents=True, exist_ok=True)
     (out / "metrics").mkdir(parents=True, exist_ok=True)
@@ -235,6 +242,8 @@ def run(root: Path, config_path: Path, max_seeds: int | None = None) -> pd.DataF
         for seed in seeds:
             if label_mode == "true":
                 labels = meta["class_label"].to_numpy()
+                if label_map:  # e.g. binary task; held-out set, splits and stratification stay 4-class
+                    labels = meta["class_label"].map(label_map).to_numpy()
             else:
                 labels = meta["subject_id"].map(subject_random_labels(subject_class, seed)).to_numpy()
             held_correct = {}

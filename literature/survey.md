@@ -127,3 +127,23 @@ Searched (web, arXiv/PubMed paper index, GitHub, Kaggle) for prior reports that 
 3. No other paper found that names OASIS-1 as the parent of this 6,400/44,000-image corpus or releases a subject map; peer-reviewed work in Oct 2026 still splits it by image (ramnarain2026cross).
 4. The Brain Tumor case study (exp. 009) is preceded by vangala2026scores and uddin2026brain.
 Background rows marked "metadata verified" have DOI/title/venue checked against Crossref or arXiv but their full text was not read; cite them only for the general claims stated in the related-work section.
+
+## 2026-11-21 pass: published results on the audited corpus
+
+Searched the PubMed Central / arXiv paper index for studies training on the Kaggle 4-class Alzheimer corpus (6,400 originals) or its 33,984-image augmented release. Each study's evaluation protocol was read in full text. Studies on the different 86k-slice Kaggle OASIS redistribution were excluded (e.g. 10.3390/healthcare11202763, 10.3390/diagnostics15060789, arXiv 2602.00956). So were studies whose corpus could not be identified (10.1038/s41598-025-86635-2, "5,000 images"; 10.3390/jimaging10060141; 10.3389/fonc.2024.1501742). This is a sample, not a systematic review. Paper: Table `tab:literature` (appendix `app:literature`) and the Discussion paragraph "Affected literature".
+
+| Key | Venue | Images | Acc. | Protocol |
+|---|---|---|---|---|
+| sharma2022inception | Front Comput Neurosci 2022 | 6,200 originals | 94.92 | shipped train/test folders (717/52/2560/... train) |
+| salehi2023lstm | Bioengineering 2023 | originals, ND vs VMD | 98.62 | shipped folders; says "200 subjects, 32 slices each" |
+| abdelaziz2024secnn | Front AI 2024 | tourist55, 6,400 | 99.89 | shipped 5,121/1,279 folders + SMOTE on train |
+| ahamed2025hybrid | Sci Rep 2025 | 6,400 | 99.45 | 80/20 with exactly the shipped counts; claims leakage safeguards |
+| alruily2025ensemble | PLOS ONE 2025 | 6,400 (Dubey) | 97.93 | random 80/10/10; SMOTE also on test set |
+| lincoln2025xdementnet | arXiv 2025 | 6,400 | 99.66 | random 85/15 |
+| habeb2026ensemble | Bioengineering 2026 | 6,400 | 94.47 | slice-level stratified 5-fold CV; acknowledges no subject IDs |
+| kaur2025ensemble | Front Med 2025 | 33,984 augmented | 99.32 | random 80/10/10; acknowledges image-level split |
+| yaqoob2024resnet | Front Comput Neurosci 2024 | originals → 3,200/class augmented | 99.9 | augmentation before 50/50 split |
+| javid2024early | arXiv 2024 | 6,400 → SMOTE 12,800 | 98.67 | SMOTE before 80/10/10 split |
+| khan2026neurocst | Front Comput Neurosci 2026 | 33,984 + 6,400 | 98.4–98.6 | Case 1: train on augmented copies, test on originals; acknowledges no subject IDs |
+
+Metadata (authors, venue, volume, article number) were taken from Crossref on 2026-11-21. javid2024early's metadata comes from arXiv.
