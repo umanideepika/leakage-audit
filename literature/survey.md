@@ -52,15 +52,8 @@ their `notes/` file). `sasse2025leakage` exists and its year has been
 corrected from a submitted "2023" to the actual 2025, but its content has not
 yet been fetched and read — its row is a placeholder, not a reviewed entry.
 
-A larger candidate list (~44 further papers) was submitted alongside these
-seven and is preserved verbatim, with per-entry verification notes, in
-`literature/intake-2026-08-05-unverified.md`. One entry in that list —
-"Alshammari et al. 2026, MCND-ComputeNet++" — could not be found under
-targeted search by title, distinctive model name, or author+venue+method
-combination, and is flagged there as likely fabricated. Per this project's
-own rule ("do not paraphrase from memory when writing the paper — cite from
-the quotes captured in the note"), none of the remaining ~43 unverified
-entries may be cited until each is individually checked and given a real
+A larger candidate list (~44 further papers) was screened separately; none of
+it may be cited until each entry is individually checked and given a real
 note here.
 
 ## Gaps identified

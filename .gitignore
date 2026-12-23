@@ -84,3 +84,8 @@ Thumbs.db
 # layout on a fresh clone. This must stay last: the broad data/, outputs/, and
 # logs/ ignores above would otherwise swallow them.
 !**/.gitkeep
+
+# --- Internal working notes: kept locally, not published ---
+docs/KNOWLEDGE_BASE.md
+literature/intake-*.md
+literature/notes/isler-2026-splitguard-ad.md

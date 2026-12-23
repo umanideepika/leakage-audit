@@ -57,7 +57,7 @@ def snapshot_identity(root: Path) -> dict:
     for name, src in sources.items():
         path = resolve(src, root)
         if not path.is_file():
-            raise FileNotFoundError(f"{path} missing: run the identity pipeline (docs/KNOWLEDGE_BASE.md §8)")
+            raise FileNotFoundError(f"{path} missing: run the identity pipeline (experiments/006-kaggle-subject-leakage/README.md)")
         shutil.copyfile(path, out / name)
         loaded[name.replace(".json", "")] = json.loads(path.read_text())
     # Shipped-split audit of the main corpus (named = train, indexed_export = test).
