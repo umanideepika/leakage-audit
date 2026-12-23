@@ -13,8 +13,6 @@ build_subject_propagation), oasis_crosslink.csv. Writes:
 
 Re-run `build_subject_propagation` afterwards to fold the accepted links
 into subject_assignments.csv.
-
-No side effects on import: everything runs only from `main()`.
 """
 
 from __future__ import annotations
@@ -55,10 +53,10 @@ def run(root: Path, config: AugmentedMatchConfig, device: str = "cpu", limit: in
     assignments["kind"] = assignments["image_uid"].map(kind)
 
     originals = assignments[assignments["kind"].isin(ORIGINAL_KINDS) & (assignments["subject_source"] == "direct")]
-    # Query base = augmented copies that hashing did not resolve. Defined by
-    # subject_source (not by subject_id being null) so that a re-run after
-    # folding results in ("augmented_match") re-queries the same images and
-    # reproduces the same tuning sample: the tool is idempotent.
+    # Augmented copies that hashing did not resolve. Selected by
+    # subject_source rather than null subject_id so that a re-run after
+    # folding in "augmented_match" results queries the same images and
+    # reproduces the same tuning sample.
     queries_all = assignments[
         assignments["kind"].isin(AUGMENTED_KINDS)
         & assignments["subject_source"].isin(["unresolved", "conflict", "augmented_match"])

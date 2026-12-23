@@ -42,9 +42,8 @@ def test_exact_duplicates_within_one_class_form_a_pure_cluster():
 
 
 def test_near_duplicate_cluster_spanning_classes_is_flagged():
-    # A positive control: a dHash collision manufactured to span two class
-    # labels, to prove the purity check would actually catch the real
-    # methodology-critical failure mode if it ever occurred.
+    # Positive control: a dHash collision spanning two class labels, to check that the
+    # purity check catches it.
     inventory = _inventory(
         [
             ["u1", "NonDemented", "sha_1", "dhash_shared"],

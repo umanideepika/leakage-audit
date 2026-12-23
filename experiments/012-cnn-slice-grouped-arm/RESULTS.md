@@ -1,4 +1,4 @@
-# 012 — Results (2026-11-21)
+# 012: Results
 
 Source: `outputs/012-cnn-slice-grouped-arm/metrics/{trials.csv,decomposition.csv,arm_accuracy.csv}`; LaTeX: `tables/table17-leak-decomposition.tex`. Log: `logs/012-cnn-slice-grouped-arm/run.log`. 5 trainings, ~825 s each on MPS. The leak and clean arms are 011's (same seeds, working images, T, recipe).
 
@@ -29,7 +29,7 @@ Source: `outputs/012-cnn-slice-grouped-arm/metrics/{trials.csv,decomposition.csv
 **Reading.**
 - Almost all of the full-corpus inflation is patient leakage. Other slices of the same patient are enough for the network to recognise the patient. Exact copies of the test slice add nothing measurable on top.
 - So de-duplicating an augmented corpus (removing the 87.5% same-slice overlap) leaves the reported accuracy essentially unchanged, and only a subject-level split fixes it.
-- This revises the earlier paper sentence ("stronger leakage than patient overlap alone"). In accuracy terms the copies are redundant with patient overlap. They are not stronger.
+- This revises the earlier claim that augmented copies are "stronger leakage than patient overlap alone". In accuracy terms the copies are redundant with patient overlap, not stronger.
 
 **Caveats.**
 - 5 seeds.

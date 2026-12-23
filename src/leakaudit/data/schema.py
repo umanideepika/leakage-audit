@@ -1,29 +1,23 @@
-"""Column schemas and stable-identifier construction shared by both dataset
-scanners. No I/O and no dataset-specific parsing lives here — see `scan_kaggle.py`
-and `scan_oasis.py` for that.
+"""Column schemas and stable record identifiers shared by the dataset
+scanners.
 """
 
 from __future__ import annotations
 
 import uuid
 
-# Fixed namespace for this project's UUID5 identifiers. Deterministic from a
-# documented seed string (via the standard `uuid.NAMESPACE_URL` namespace), so
-# every run on every machine derives the same constant without storing it.
+# Fixed UUID5 namespace, derived from a constant string so every machine gets
+# the same value.
 LEAKAUDIT_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/leakaudit")
 
 
 def stable_uid(*parts: str) -> str:
-    """Deterministic identifier from `:`-joined parts: the same input always
-    produces the same output, with no external state and no randomness. Used
-    for `image_uid` / `subject_uid` so a record's identity survives a rerun.
+    """Deterministic UUID5 from `:`-joined parts, used for `image_uid` and
+    `subject_uid` so identifiers are stable across runs.
 
-    Deliberately keyed on the record's location (dataset name + relative path),
-    not its content: two files with identical bytes at different paths are two
-    distinct records with two distinct uids. If a file's *content* changes in
-    place, its uid stays the same while `dataset_digest` changes underneath it
-    — that mismatch is the signal raw data was edited, not something to hide by
-    also changing the uid.
+    Keyed on location (dataset name and relative path), not content: identical
+    files at different paths get different uids. If a file is edited in place
+    its uid stays the same and `dataset_digest` changes, which flags the edit.
     """
     return str(uuid.uuid5(LEAKAUDIT_NAMESPACE, ":".join(parts)))
 

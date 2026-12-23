@@ -1,15 +1,10 @@
-"""CLI entry point for M3: read M1's identity registries, run the §6.4
-dose-response self-test for L3 (OASIS-1) and L2 (Kaggle) — the two leakage
-types injectable from M0-M2 alone, per the frozen methodology's own
-dataset-role assignment (§5, §6.5) — and write results.
+"""Run the injection dose-response check for L3 (OASIS-1) and L2 (Kaggle).
 
     python -m leakaudit.injection.run_injection_validation
 
-Fails loudly if the ρ = 0 self-test fails anywhere: per methodology §6.4,
-that means the comparison is confounded and the cell must be discarded, not
-silently reported.
-
-No side effects on import: everything below runs only from `main()`.
+Reads the identity registries and writes per-trial and summary CSVs. Raises
+if the ρ = 0 self-test fails for any dataset, since results from a
+confounded harness should not be reported.
 """
 
 from __future__ import annotations
@@ -26,8 +21,8 @@ from leakaudit.injection.validate_injection import (
 from leakaudit.utils.config import load_yaml
 from leakaudit.utils.paths import find_repo_root, resolve
 
-_SEVERITIES = [0.0, 0.25, 0.5, 0.75, 1.0]  # methodology §6.4: "at least five levels ... including ρ = 0"
-_SEEDS = list(range(20))  # methodology §6.6's 20-seeds-per-cell convention
+_SEVERITIES = [0.0, 0.25, 0.5, 0.75, 1.0]  # at least five levels, including 0
+_SEEDS = list(range(20))  # 20 seeds per cell
 _TEST_FRACTION = 0.2
 _SUMMARY_PATH_REL = "data/processed/injection_validation_summary.csv"
 
@@ -48,7 +43,7 @@ def _load_registry(root: Path, dataset_name: str) -> tuple[pd.DataFrame, Path]:
     path = processed_dir / "identity_registry.csv"
     if not path.is_file():
         raise FileNotFoundError(
-            f"{path} not found — run M1 first: "
+            f"{path} not found; build the identity registry first: "
             f"python -m leakaudit.identity.build_identity --dataset {dataset_name}"
         )
     return pd.read_csv(path), processed_dir
@@ -91,8 +86,8 @@ def main() -> None:
 
     if failures:
         raise RuntimeError(
-            f"rho=0 self-test failed for {failures} -- per methodology §6.4 the injection "
-            f"harness is confounded for these cells and must not be used to report results"
+            f"rho=0 self-test failed for {failures}: the injection harness is "
+            f"confounded for these cells and must not be used to report results"
         )
 
 

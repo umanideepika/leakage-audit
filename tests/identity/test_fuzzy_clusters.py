@@ -1,6 +1,6 @@
-"""Tests for fuzzy perceptual-hash clustering (ported from the prototype repo).
+"""Tests for fuzzy perceptual-hash clustering.
 
-Synthetic, procedurally generated images stand in for real MRI:
+Synthetic images stand in for real MRI:
   - a seed-dependent radial blob  -> a base slice
   - small-noise perturbations     -> adjacent slices / re-encodes (should cluster)
   - independent random noise      -> unrelated scans (should not)
@@ -243,8 +243,8 @@ def test_build_fuzzy_clusters_rejects_empty_input():
 
 def test_default_thresholds_resist_chaining_at_moderate_scale(tmp_path):
     """Regression test: a looser rule merged a 300-group synthetic set into one
-    component. Treat a failure here as a correctness regression, not a
-    threshold to loosen."""
+    component. If this fails, fix the clustering rather than loosening the threshold.
+    """
     images = {}
     for g in range(80):
         base = make_base_slice(seed=g)

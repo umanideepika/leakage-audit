@@ -1,24 +1,12 @@
-"""Fig. 7-9 — `004-multi-model-comparison`: Δ_inf by model family vs.
-severity; Δ_inf/Δ_deg/Δ_tot by model at severity 1.0; runtime by model.
+"""Figures 7-9: multi-model comparison (experiment 004).
 
-Reads only `outputs/004-multi-model-comparison/metrics/{quantification_by_model,
-runtime}.csv` — 004's own committed real-data run. No model is re-fit.
+Reads `outputs/004-multi-model-comparison/metrics/`; no model is re-fit.
 
-**Fig. 7 question answered:** does model choice change whether Δ_inf is
-even decidable? **Where it belongs:** Results / Robustness section,
-directly after Fig. 6 (002's single-model result) — this is the figure
-that shows random forest resolves a `detectably_nonzero` Δ_inf where
-logistic regression cannot, on the identical dataset/D_ref/seeds.
-
-**Fig. 8 question answered:** at maximal severity, how do all three
-deltas compare side-by-side across model families? **Where it belongs:**
-same section, immediately after Fig. 7 — a complementary, single-severity
-detail view.
-
-**Fig. 9 question answered:** what does model choice cost in compute?
-**Where it belongs:** same section or an appendix — establishes that
-runtime and evidentiary strength are unrelated (random forest is both the
-slowest and the most decisive family here).
+- Figure 7: Δ_inf against severity for each model family. Random forest
+  gives a `detectably_nonzero` Δ_inf where logistic regression does not.
+- Figure 8: Δ_inf, Δ_deg and Δ_tot by model at severity 1.0.
+- Figure 9: runtime by model. Random forest is the slowest and also the
+  most decisive.
 """
 
 from __future__ import annotations

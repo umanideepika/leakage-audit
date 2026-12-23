@@ -1,10 +1,7 @@
-"""CLI entry point for M1: read M0's processed inventory tables, build the
-identity registry, validate it, write output.
+"""Build and validate the identity registry from a dataset's inventory.
 
     python -m leakaudit.identity.build_identity --dataset kaggle_alzheimer_4class
     python -m leakaudit.identity.build_identity --dataset oasis1
-
-No side effects on import: everything below runs only from `main()`.
 """
 
 from __future__ import annotations
@@ -29,10 +26,7 @@ def _write_csv(df: pd.DataFrame, path: Path) -> None:
 
 
 def _update_summary_row(root: Path, row: dict) -> None:
-    """Upsert this dataset's row in a dedicated M1 summary table — kept
-    separate from M0's `inventory_summary.csv` rather than adding columns to
-    it, since M0 is not to be modified for anything short of a bug fix.
-    """
+    """Upsert this dataset's row in `identity_summary.csv`."""
     summary_path = resolve(_SUMMARY_PATH_REL, root)
     rows_by_dataset: dict[str, dict] = {}
     if summary_path.is_file():
@@ -47,7 +41,7 @@ def _update_summary_row(root: Path, row: dict) -> None:
 def _require_m0_output(path: Path) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(
-            f"{path} not found — run M0 first: "
+            f"{path} not found; build the data inventory first: "
             f"python -m leakaudit.data.build_inventory --dataset <name>"
         )
     return pd.read_csv(path)
@@ -99,7 +93,7 @@ _BUILDERS = {
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the M1 identity registry.")
+    parser = argparse.ArgumentParser(description="Build the identity registry.")
     parser.add_argument("--dataset", required=True, choices=sorted(_BUILDERS))
     args = parser.parse_args()
 

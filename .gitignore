@@ -1,31 +1,17 @@
-# --- Data: never commit datasets; keep the structure and the manifest ---
+# Data: datasets are never committed; keep the folder structure and manifest.
 data/**
 !data/**/
 !data/README.md
 !data/MANIFEST.md
-# Split indices are small and audit-critical (methodology §10.1: "A result
-# whose D_ref cannot be reconstructed is void"). NOTE: git's .gitignore
-# parser does not support inline trailing comments -- a "#" only starts a
-# comment as the first character of a line, so this comment must stay on its
-# own line above the pattern, never appended after it, or the pattern silently
-# stops matching (confirmed: this exact mistake made this rule a no-op since
-# the original scaffold, with no observable symptom until a file was
-# actually written to this path).
+# Split indices are small and needed to reproduce results.
 !data/processed/splits/**
 
-# --- Generated artifacts: reproducible, so not tracked ---
+# Generated outputs: keep only small metrics, tables, figures and resolved configs.
 outputs/**
 !outputs/**/
 !outputs/README.md
-# As with data/processed/splits/** above: no inline trailing comments on
-# gitignore patterns, or the pattern silently stops matching. Both of these
-# had that exact mistake (caught only once code actually tried to write to
-# outputs/<experiment-id>/metrics/ and tables/ for the first time).
-# Small metric files back the paper's numbers:
 !outputs/**/metrics/**
-# Rendered tables are imported by the manuscript:
 !outputs/**/tables/**
-# Rendered figures are imported by the manuscript, same reasoning as tables:
 !outputs/**/figures/**
 !outputs/**/config.resolved.yaml
 
@@ -33,31 +19,17 @@ logs/**
 !logs/**/
 !logs/README.md
 
-# --- Literature: notes and BibTeX are tracked, publisher PDFs are not ---
+# Literature: notes and BibTeX are tracked, publisher PDFs are not.
 literature/papers/*.pdf
 
-# --- LaTeX build artifacts ---
-paper/**/*.aux
-# Compiled TMLR PDF is a build artifact (paper/README.md rule 5); tag a submission PDF explicitly if needed.
-paper/tmlr/main.pdf
-paper/**/*.bbl
-paper/**/*.blg
-paper/**/*.fdb_latexmk
-paper/**/*.fls
-paper/**/*.log
-paper/**/*.out
-paper/**/*.synctex.gz
-paper/**/*.toc
-paper/main.pdf
-paper/main-ieee.pdf
 
-# --- Secrets and local machine config ---
+# Secrets
 .env
 .env.*
 !.env.example
 *.local.yaml
 
-# --- Python ---
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -73,19 +45,11 @@ venv/
 .coverage
 htmlcov/
 
-# --- OS / editor ---
+# OS / editor
 .DS_Store
 Thumbs.db
 .idea/
 *.swp
 
-# --- Structural placeholders ---
-# Git does not track empty directories, so .gitkeep files are what preserve the
-# layout on a fresh clone. This must stay last: the broad data/, outputs/, and
-# logs/ ignores above would otherwise swallow them.
+# Keep empty directories (must stay last).
 !**/.gitkeep
-
-# --- Internal working notes: kept locally, not published ---
-docs/KNOWLEDGE_BASE.md
-literature/intake-*.md
-literature/notes/isler-2026-splitguard-ad.md

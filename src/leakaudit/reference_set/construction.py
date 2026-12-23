@@ -1,26 +1,12 @@
-"""Constructs the reference set D_ref (methodology §6.1): a one-time,
-subject-disjoint partition of a dataset's identity registry into a working
-set and a held-out reference set — "the protocol's measuring instrument"
-against which every quantity in §6.3 will be defined.
+"""Reference set D_ref: a fixed, subject-disjoint held-out partition.
 
-Only a subject-type registry can produce one. Methodology §6.1 is explicit:
-"Only OASIS-1 can host a reference set. The Kaggle corpus has no patient
-key... a reference set that may share a patient with the working set is not
-an instrument." `construct_reference_set` refuses anything else rather than
-silently building a duplicate-disjoint-but-not-subject-disjoint substitute.
+D_ref is built once per dataset and is what all leakage effects are measured
+against. It is a `grouped_split` whose test side is kept permanently. Only a
+subject-type registry qualifies: Kaggle has no patient key, so a Kaggle
+reference set could share patients with the working set.
 
-Reuses `splits.strategies.grouped_split` directly rather than a second
-implementation of "whole groups, greedily packed to a target fraction": a
-reference set IS a grouped split — the only thing that distinguishes it is
-that its smaller side is designated a permanent, once-per-dataset artifact
-instead of a per-trial test fold, and that designation happens here, not in
-a new partitioning algorithm.
-
-The frozen methodology does not specify an exact D_ref fraction. This module
-defaults to 0.2, matching the test_fraction convention used throughout M2
-and M3 — a documented choice, not one derived from the frozen text, and open
-to revision once real model-fitting requirements (a future milestone) make
-clear what D_ref needs to support.
+The default D_ref fraction of 0.2 matches the test fraction used elsewhere.
+It is a convention, not a derived value.
 """
 
 from __future__ import annotations
@@ -60,9 +46,9 @@ def construct_reference_set(
     if group_type != "subject":
         raise ValueError(
             f"cannot construct a reference set from a registry of group_type {group_type!r} "
-            f"(methodology §6.1: only a subject-disjoint partition is a valid measuring "
-            f"instrument — a registry lacking real patient identity, e.g. Kaggle's "
-            f"content-duplicate registry, cannot host one)"
+            f"(only a subject-disjoint partition is a valid reference set; a registry "
+            f"without real patient identity, such as Kaggle's content-duplicate registry, "
+            f"cannot host one)"
         )
 
     fold = grouped_split(registry, seed=seed, test_fraction=d_ref_fraction)

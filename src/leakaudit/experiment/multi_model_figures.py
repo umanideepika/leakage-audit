@@ -1,6 +1,5 @@
-"""Publication-ready figures comparing Δ_inf across model families for the
-multi-model comparison (`run_multi_model_comparison.py`). Agg backend
-throughout: generated headless from a CLI, never shown interactively.
+"""Figures comparing Δ_inf across model families for
+`run_multi_model_comparison.py`. Uses the Agg backend (headless).
 """
 
 from __future__ import annotations
@@ -17,8 +16,10 @@ _COLORS = {"logistic_regression": "#4C72B0", "linear_svm": "#DD8452", "random_fo
 
 
 def plot_delta_inf_by_model(results_by_model: dict, out_path: Path) -> None:
-    """`results_by_model`: {model_name: [CellRunResult, ...]} (one list per
-    model, in severity order, as produced by `run_quantification_cell`).
+    """Plot Δ_inf with 95% CIs against severity, one line per model.
+
+    `results_by_model` maps model name to its `CellRunResult`s in severity
+    order.
     """
     fig, ax = plt.subplots(figsize=(7, 5))
 
@@ -52,9 +53,7 @@ def plot_delta_inf_by_model(results_by_model: dict, out_path: Path) -> None:
 
 
 def plot_delta_comparison_bars(results_by_model: dict, severity: float, out_path: Path) -> None:
-    """Grouped bar chart of Δ_inf / Δ_deg / Δ_tot at one fixed severity,
-    one group of bars per model family.
-    """
+    """Grouped bars of Δ_inf, Δ_deg, Δ_tot at one severity, one bar per model."""
     delta_names = ["delta_inf", "delta_deg", "delta_tot"]
     model_names = list(results_by_model.keys())
     n_models = len(model_names)

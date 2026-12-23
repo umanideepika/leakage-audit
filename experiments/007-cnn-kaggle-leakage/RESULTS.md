@@ -1,4 +1,4 @@
-# 007 — Results (2026-11-15)
+# 007: Results
 
 Source: `outputs/007-cnn-kaggle-leakage/metrics/{trials.csv,summary.csv,summary_subject_level.csv,mcnemar_heldout.csv,heldout_subjects.json}`; LaTeX: `tables/table9-cnn-kaggle-leakage.tex`. Per-image predictions are in `predictions/` (untracked, regenerable). Log: `logs/007-cnn-kaggle-leakage/run.log`. 20 trainings, ~170 s each on MPS.
 
@@ -27,4 +27,3 @@ Source: `outputs/007-cnn-kaggle-leakage/metrics/{trials.csv,summary.csv,summary_
 - One recipe (ResNet-18, 8 epochs, no augmentation, no tuning).
 - A single ModerateDemented subject in T.
 - MPS training is not bit-for-bit deterministic.
-- The first launch crashed and was discarded (see README).

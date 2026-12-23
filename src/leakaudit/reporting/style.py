@@ -1,13 +1,8 @@
-"""Shared figure style, per `figures/README.md` rule 5: "Consistent
-typography and palette across all figures — set once in a shared style
-module, not per-script." Every figure-generating module in this package
-imports `apply_style()` and `savefig()` from here rather than setting its
-own `rcParams` or writing its own file-output logic.
+"""Shared figure style and output helpers.
 
-Colorblind-safe palette (Okabe-Ito), chosen because `figures/README.md`
-rule 3 requires every figure to be "readable in greyscale and by readers
-with colour-vision deficiency" — Okabe-Ito is the standard reference
-palette for exactly that constraint.
+All figure modules use `apply_style()` and `savefig()` from here. Colors come
+from the Okabe-Ito palette, which stays readable with colour-vision
+deficiency.
 """
 
 from __future__ import annotations
@@ -34,8 +29,7 @@ COLORS = {
     "grey": "#8C8C8C",
 }
 
-# Stable role -> color assignments, reused across every figure so the same
-# series always has the same color regardless of which script drew it.
+# Fixed series colors so the same series looks the same in every figure.
 MODEL_COLORS = {
     "logistic_regression": COLORS["blue"],
     "linear_svm": COLORS["orange"],
@@ -86,16 +80,10 @@ def figures_dir() -> Path:
 
 
 def savefig(fig, number: int, slug: str) -> tuple[Path, Path]:
-    """Writes `fig{NN}-{slug}.pdf` (vector, for the manuscript) and
-    `.png` (raster preview), per `figures/README.md`'s numbering and
-    dual-format rules. Returns `(pdf_path, png_path)`.
+    """Write `figures/fig{NN}-{slug}.pdf` and `.png`; return both paths.
 
-    Does not call `fig.tight_layout()` itself: a figure with a `suptitle`
-    needs `tight_layout(rect=...)` to leave room for it, and calling the
-    plain, no-argument form here a second time after the caller already
-    laid the figure out correctly would silently undo that. Callers lay
-    out their own figure (`tight_layout()` or `tight_layout(rect=...)`)
-    before calling this.
+    Does not call `tight_layout()`, since figures with a `suptitle` need the
+    caller's `tight_layout(rect=...)` to be preserved.
     """
     stem = f"fig{number:02d}-{slug}"
     pdf_path = figures_dir() / f"{stem}.pdf"

@@ -40,9 +40,8 @@ def test_extract_and_write_slices_writes_one_readable_png_per_index(tmp_path):
 
 
 def test_normalized_slices_span_close_to_the_full_uint8_range(tmp_path):
-    # a slice with real intensity variation should not collapse to a near-
-    # constant image after normalization -- that would signal a broken
-    # percentile-clip/scale step, not just "low contrast" source data.
+    # a slice with real intensity variation should not become near-constant after
+    # normalization; that would mean the percentile clip/scale step is broken.
     data = np.zeros((32, 32, SLICE_RANGE[1]), dtype=np.int32)
     data[8:24, 8:24, :] = 4000  # a bright square on a dark background, every slice
     volume = AnalyzeVolume(data=data, voxel_dims=(1.0, 1.0, 1.25))

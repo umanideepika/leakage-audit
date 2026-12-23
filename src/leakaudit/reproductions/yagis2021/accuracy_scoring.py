@@ -1,11 +1,7 @@
-"""Raw classification accuracy, computed directly from a fitted pipeline's
-predictions -- the metric Yagis et al. 2021 report (their Results section
-gives accuracy, before/after correcting the split), not AUROC.
-`models.pipeline.score_pipeline` only supports `{"auroc", "macro_f1"}`
-(`models.pipeline._VALID_METRICS`); adding a third metric there for one
-reproduction's comparison table was judged out of proportion to the change,
-so this module calls `models.pipeline.fit_pipeline` (unmodified) directly
-and scores accuracy itself, touching no existing module.
+"""Classification accuracy, the metric Yagis et al. 2021 report.
+
+`score_pipeline` supports only AUROC and macro-F1, so this module calls
+`fit_pipeline` and computes accuracy directly.
 """
 
 from __future__ import annotations
@@ -24,9 +20,8 @@ def score_arm_accuracy(
     record_id_col: str,
     label_col: str,
 ) -> float:
-    """Accuracy of one arm's fitted pipeline on its own held-out test fold --
-    the same (train, test) partition `experiment.arm_scoring.score_arm` uses
-    to compute R, just scored by raw accuracy instead of AUROC/macro-F1.
+    """Accuracy of one arm's pipeline on its own test fold (the fold used
+    for R in `experiment.arm_scoring.score_arm`).
     """
     train_ids = set(arm_fold.index[arm_fold == "train"])
     test_ids = set(arm_fold.index[arm_fold == "test"])
@@ -51,16 +46,9 @@ def compare_accuracy_under_split_regimes(
     record_id_col: str,
     label_col: str,
 ) -> tuple:
-    """Accuracy under the literal record-pooled-random-split (leaky) vs.
-    whole-subject-grouped-split (clean) mechanism -- the split mechanism
-    Yagis et al. 2021 describe word-for-word, reused unmodified from
-    `splits.strategies.random_split`/`grouped_split` (M2). No synthetic
-    severity injection (`injection.arms.construct_arms`, M3) is used here.
-
-    Shared by `reproductions.yagis2021.run_reproduction` (003) and
-    `organic_validation.run_organic_validation` (005) so the two
-    experiments' accuracy figures come from one implementation, not two
-    independently written copies of the same loop.
+    """Accuracy under a record-level random split (leaky) and a
+    subject-grouped split (clean), as described by Yagis et al. 2021.
+    No synthetic injection. Used by experiments 003 and 005.
 
     Returns `(clean_accuracies, leaky_accuracies)`, one value per seed.
     """

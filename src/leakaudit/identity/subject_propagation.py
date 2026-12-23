@@ -18,15 +18,14 @@ Two propagation modes:
   "cluster": every member of a fuzzy cluster whose linked members all share
       one subject inherits it (transitive). Kept for comparison only.
 
-Why one-hop is the default (measured on OASIS-1 disc 1, 2026-11-15): with
-whole-cluster propagation, only 81.5% of 809 propagated images carried the
-class their subject's CDR implies. The errors came from 6 large, chained
+One-hop is the default because of results on OASIS-1 disc 1: with
+whole-cluster propagation only 81.5% of 809 propagated images carried the
+class implied by their subject's CDR. The errors came from 6 large, chained
 clusters (up to 114 images) that mixed classes. One-hop with
 max_cluster_size=20 propagated 534 images at 99.25% agreement. The cap of 20
-is the pre-existing `max_expected_cluster_size`, not a new tuned value. But
-the choice between modes WAS made by looking at label agreement on disc 1,
-so disc 1 is a tuning set for this rule; held-out subjects (discs 2-12) must
-be used to report its precision.
+is the existing `max_expected_cluster_size`, not a newly tuned value, but
+the mode was chosen by looking at disc 1 label agreement. Disc 1 is
+therefore a tuning set, and precision should be reported on discs 2-12.
 
 Conflicts are never resolved by majority vote: an image whose neighbours
 span two subjects is evidence of a false merge, and assigning either

@@ -1,22 +1,13 @@
-"""Runs one full quantification cell (methodology §6): for each seed,
-constructs clean/leaky arms (M3), fits and scores each (M5, via
-`arm_scoring`), and feeds the paired per-seed R/T arrays into M4b's
-estimator and bootstrap machinery via `build_report`.
+"""Run one quantification cell: for each seed, build the clean and leaky
+arms, fit and score each, and pass the paired per-seed R/T scores to
+`build_report` for deltas and bootstrap intervals.
 
-Only L3 is runnable here. Methodology §6.5 is explicit that Kaggle "hosts no
-reference set and contributes no Δ" (§6.1: "Only OASIS-1 can host a
-reference set"), so L2 — despite having a working detector (M2) and
-injection mechanism (M3) — can never produce Δ_inf/Δ_deg/Δ_tot under this
-methodology. `run_quantification_cell` refuses L2 with that reasoning
-rather than silently attempting it and failing partway through.
+Only L3 can be quantified. The deltas need a held-out reference set, and only
+OASIS-1 can provide one, so L2 (Kaggle) is rejected up front.
 
-A single seed's trial can fail to produce a usable R (a small, imbalanced
-labeled cohort can produce a single-class test fold for some severity/seed
-combinations, which AUROC leaves undefined — see `oasis_l3_data.py`'s own
-sample-size caveat). Failed trials are skipped and reported, never silently
-dropped from the trial count or silently imputed; a cell with too few
-surviving seeds reports no `QuantificationReport` at all rather than one
-built from a thin, cherry-picked subset.
+Some seeds fail, e.g. a small imbalanced cohort can give a single-class test
+fold where AUROC is undefined. Failed seeds are skipped and reported. If too
+few seeds succeed, no report is produced.
 """
 
 from __future__ import annotations
@@ -32,8 +23,8 @@ from leakaudit.evaluation.group_bootstrap import group_bootstrap_deltas
 from leakaudit.experiment.arm_scoring import score_arm, score_arm_with_predictions
 from leakaudit.injection.arms import construct_arms
 
-_QUANTIFIABLE_TYPES = ("L3",)  # the only type with a dataset able to host D_ref (methodology §6.1)
-_MIN_SUCCESSFUL_SEEDS = 2  # a bootstrap interval needs at least 2 points to be meaningful
+_QUANTIFIABLE_TYPES = ("L3",)  # only OASIS-1 (L3) can host a reference set
+_MIN_SUCCESSFUL_SEEDS = 2
 
 
 @dataclass(frozen=True)
@@ -75,19 +66,20 @@ def run_quantification_cell(
     group_col: str | None = None,
     group_bootstrap_resamples: int = 2000,
 ) -> CellRunResult:
-    """With `group_col` set (AUROC only), per-record predictions are kept
-    and a subject-level BCa interval is added alongside the seed-level one;
-    seed-level results are unchanged either way. `group_bootstrap_resamples`
-    <= 0 keeps the predictions but skips the bootstrap (for callers that
-    time the cell and want to bootstrap outside the timed region)."""
+    """Run all seeds of one cell and return a `CellRunResult`.
+
+    With `group_col` set (AUROC only), per-record predictions are kept and a
+    subject-level BCa interval is added next to the seed-level one.
+    `group_bootstrap_resamples <= 0` keeps the predictions but skips the
+    bootstrap, e.g. to bootstrap outside a timed region.
+    """
     if group_col is not None and metric != "auroc":
         raise ValueError("group-level bootstrap is implemented for metric='auroc' only")
     if leakage_type not in _QUANTIFIABLE_TYPES:
         raise ValueError(
-            f"{leakage_type} cannot be quantified under this methodology -- only "
-            f"{_QUANTIFIABLE_TYPES} has a dataset able to host a reference set "
-            f"(methodology §6.1, §6.5). {leakage_type} may have a working detector "
-            f"and injection mechanism (M2, M3) without ever being quantifiable."
+            f"{leakage_type} cannot be quantified: only {_QUANTIFIABLE_TYPES} has a "
+            f"dataset that can host a subject-disjoint reference set. {leakage_type} "
+            f"can still be detected and injected."
         )
 
     r_leak, r_clean, t_leak, t_clean = [], [], [], []
@@ -97,9 +89,7 @@ def run_quantification_cell(
     for seed in seeds:
         try:
             arms = construct_arms(registry_working_set, leakage_type, severity, seed, test_fraction)
-            # s=seed binds the loop variable's *current value*, not a
-            # reference to the loop variable itself -- without it every
-            # closure below would share whichever seed the loop ends on.
+            # Bind the current seed (late binding would use the last one).
             model_factory = lambda s=seed: model_factory_by_seed(s)
             if group_col is None:
                 leak_r, leak_t = score_arm(

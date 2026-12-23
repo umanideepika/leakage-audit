@@ -11,7 +11,7 @@ raw/ ──────┴─→ interim/ ─→ processed/ ─→ experiments
 |-----------|----------|----------|
 | `raw/` | Original, unmodified downloads exactly as obtained from the source | **Never.** Read-only |
 | `external/` | Third-party reference data not under our control (lookups, ontologies, pretrained embeddings) | No |
-| `interim/` | Intermediate results of long-running transforms — a cache, not a deliverable | Yes, disposable |
+| `interim/` | Intermediate results of long-running transforms; a cache, not a deliverable | Yes, disposable |
 | `processed/` | Final analysis-ready tables consumed by experiments | Regenerated only |
 
 ## Rules
@@ -24,7 +24,7 @@ raw/ ──────┴─→ interim/ ─→ processed/ ─→ experiments
 3. **Data is not committed to git.** Only this README, the manifest, and small
    schema/sample files are tracked. Large or licensed data is fetched by script.
 4. **Splits are artifacts, not accidents.** Train/validation/test index files are
-   written to `processed/splits/` and committed if small — leakage audits depend on
+   written to `processed/splits/` and committed if small, because leakage audits depend on
    knowing exactly which rows went where.
 
 ## Required: `MANIFEST.md`

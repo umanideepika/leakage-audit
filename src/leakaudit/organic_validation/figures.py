@@ -1,7 +1,4 @@
-"""Publication-ready figures for the §7.4 organic leakage validation stage.
-Agg backend throughout: generated headless from a CLI, never shown
-interactively.
-"""
+"""Figures for the organic leakage validation. Rendered headless (Agg)."""
 
 from __future__ import annotations
 
@@ -15,12 +12,11 @@ import numpy as np  # noqa: E402
 
 
 def plot_organic_vs_injected_delta(organic_report, injected_report, out_path: Path) -> None:
-    """One bar group per Δ (inf/deg/tot), two bars each: the organic
-    estimate (literal `random_split`/`grouped_split`, zero synthetic
-    injection -- the §7.4-eligible evidence) vs. the injected estimate at
-    severity 1.0 (`construct_arms`, M3 -- kept only as a reference point to
-    show how much the two split mechanisms agree or disagree; it is not
-    itself organic evidence, and the figure's own title says so).
+    """Bar chart of organic vs. injected (severity 1.0) estimates per Δ.
+
+    Only the organic bars (plain random vs. grouped split) count as evidence
+    for the organic case. The injected bars are a reference showing how well
+    the two split mechanisms agree.
     """
     names = ["delta_inf", "delta_deg", "delta_tot"]
     labels = ["Δ_inf", "Δ_deg", "Δ_tot"]
@@ -49,7 +45,7 @@ def plot_organic_vs_injected_delta(organic_report, injected_report, out_path: Pa
     ax.set_ylabel("AUROC, 95% BCa CI")
     ax.set_title(
         "Organic vs. injected Δ estimates, same dataset/D_ref/seeds\n"
-        "(only the organic bars are §7.4 evidence)"
+        "(only the organic bars measure organic leakage)"
     )
     ax.legend()
     fig.tight_layout()
@@ -72,7 +68,7 @@ def plot_detector_comparison(detector_rows: list, out_path: Path) -> None:
     ax.bar(x + width / 2, fpr, width, label="False positive rate", color="#DD8452")
 
     labels = [
-        f"{row['detector']}\n(§7.3 {'met' if row['sec73_compliant'] else 'not met'})" for row in detector_rows
+        f"{row['detector'].replace(' (M2)', '')}\n({'held-out threshold' if row['sec73_compliant'] else 'threshold not held out'})" for row in detector_rows
     ]
     ax.set_xticks(x)
     ax.set_xticklabels(labels)

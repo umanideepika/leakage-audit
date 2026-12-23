@@ -34,8 +34,7 @@ def test_check_subject_disjointness_passes_on_a_real_construction():
 
 def test_check_subject_disjointness_fails_on_a_manufactured_violation():
     registry = _subject_registry(n_groups=5, group_size=4)
-    # Hand-build a partition that splits g0's members across both sides --
-    # a positive control proving the check would actually catch this.
+    # Positive control: a partition that splits g0's members across both sides.
     broken_partition = pd.Series(
         {"g0_m0": "working_set", "g0_m1": "d_ref", "g0_m2": "working_set", "g0_m3": "working_set"}
     )

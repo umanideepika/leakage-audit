@@ -1,13 +1,10 @@
-"""Split strategies: random (ignores entity structure — the naive baseline
-that serves as the positive control for the structural leakage detectors in
-`leakaudit.audits`) and grouped (respects the M1 identity registry's
-`group_id` — the corresponding clean arm, by construction).
+"""Split strategies.
 
-Temporal splitting is not implemented: L4 is out of scope for the frozen
-benchmark (methodology §3), and neither dataset has a temporal key.
-
-Every function takes an explicit seed and builds its own generator — no
-function here reads a global RNG (`src/README.md` rule 3).
+`random_split` ignores entity structure and is the leaky baseline for the
+structural detectors. `grouped_split` keeps each identity-registry group on
+one side and is the clean arm. Temporal splits are not implemented: L4 is out
+of scope and neither dataset has a time key. Every function takes an
+explicit seed.
 """
 
 from __future__ import annotations
@@ -17,10 +14,9 @@ import pandas as pd
 
 
 def random_split(image_uids: list[str], seed: int, test_fraction: float = 0.2) -> pd.Series:
-    """A record-level random split, indifferent to any entity structure —
-    the split a naive pipeline would produce. Nothing here prevents a
-    duplicate or a subject's records from landing on both sides, which is
-    exactly what makes it the leaky arm for structural L2/L3 detection.
+    """Record-level random split, as a naive pipeline would produce.
+
+    Duplicates and a subject's scans can land on both sides.
     """
     rng = np.random.default_rng(seed)
     shuffled = rng.permutation(np.array(image_uids, dtype=object))
@@ -39,12 +35,10 @@ def _greedily_pack_groups_to_target(
     target_test_records: float,
     group_ids: np.ndarray | None = None,
 ) -> set:
-    """Shuffle `group_ids` (or every group in `sizes` if not given) and add
-    whole groups to a "test" set until `target_test_records` is reached.
-    Never splits a group -- the caller decides which groups are even
-    eligible to be considered here by restricting `group_ids`. Shared by
-    `grouped_split` (packs every group) and `injection.severity_split`
-    (packs only the groups it did not already deliberately violate).
+    """Shuffle groups and add whole groups to test until `target_test_records`.
+
+    `group_ids` restricts which groups are considered (default: all groups in
+    `sizes`). Used by `grouped_split` and `injection.severity_split`.
     """
     ids = group_ids if group_ids is not None else sizes.index.to_numpy(dtype=object)
     ids = ids.copy()
@@ -61,14 +55,10 @@ def _greedily_pack_groups_to_target(
 
 
 def grouped_split(registry: pd.DataFrame, seed: int, test_fraction: float = 0.2) -> pd.Series:
-    """A group-aware split: whole groups (by `group_id`) are assigned to
-    train or test, never split across the boundary. Groups are shuffled and
-    greedily assigned to test until the target fraction of *records* (not
-    groups) is reached, since group sizes vary widely (methodology §5 — a
-    Kaggle duplicate cluster ranges up to 18 members; an OASIS subject, 3-4).
+    """Group-aware split: each `group_id` goes entirely to train or test.
 
-    This is the clean arm for the structural detectors: by construction it
-    cannot trigger a finding for the identity `registry` represents.
+    The test fraction is measured in records, not groups, because group sizes
+    vary (Kaggle duplicate clusters reach 18 members, OASIS subjects have 3-4).
     """
     rng = np.random.default_rng(seed)
     sizes = registry.groupby("group_id").size()
@@ -82,14 +72,12 @@ def grouped_split(registry: pd.DataFrame, seed: int, test_fraction: float = 0.2)
 def stratified_grouped_split(
     registry: pd.DataFrame, strata: pd.Series, seed: int, test_fraction: float = 0.2
 ) -> pd.Series:
-    """Group-aware split that also preserves class balance: whole groups are
-    packed into test separately within each stratum (e.g. diagnosis class),
-    to `test_fraction` of that stratum's records.
+    """Group-aware split that also preserves class balance.
 
-    A stratum with a single group keeps it in train: a class the model never
-    trains on cannot be learned, and a class with one group cannot appear on
-    both sides without splitting the group. `strata` is indexed by group_id;
-    every group must have exactly one stratum.
+    Groups are packed into test separately within each stratum (for example,
+    diagnosis class). A stratum with only one group stays in train so the
+    class is still learnable. `strata` is indexed by group_id and must cover
+    every group.
     """
     rng = np.random.default_rng(seed)
     sizes = registry.groupby("group_id").size()

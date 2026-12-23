@@ -47,7 +47,7 @@ _COMMON_KWARGS = dict(
 )
 
 
-def test_l2_is_refused_with_a_clear_methodology_grounded_error():
+def test_l2_is_refused_with_a_clear_error():
     registry = _registry()
     with pytest.raises(ValueError, match="cannot be quantified"):
         run_quantification_cell(
@@ -63,9 +63,8 @@ def test_l2_is_refused_with_a_clear_methodology_grounded_error():
 
 
 def test_all_seeds_succeed_on_well_behaved_synthetic_data():
-    # A larger, cleanly-balanced synthetic cohort than the real OASIS
-    # working set, specifically so this test demonstrates the reliable case
-    # -- the small-sample failure path is exercised separately below.
+    # A larger, balanced synthetic cohort than the real OASIS working set, so every seed
+    # succeeds. The small-sample failure path is tested below.
     registry = _registry(n_subjects=100)
     result = run_quantification_cell(
         dataset_name="synthetic",
@@ -84,9 +83,8 @@ def test_all_seeds_succeed_on_well_behaved_synthetic_data():
 
 
 def test_severity_zero_self_test_deltas_are_near_zero():
-    # methodology §6.4's rho=0 self-test, exercised through the full cell
-    # runner: at severity 0 the leaky arm's split procedure is identical to
-    # the clean arm's, so every delta should be ~0.
+    # rho=0 self-test through the full cell runner: at severity 0 the leaky and clean
+    # arms use the same split procedure, so every delta should be about 0.
     registry = _registry(n_subjects=40)
     result = run_quantification_cell(
         dataset_name="synthetic",
@@ -106,9 +104,8 @@ def test_severity_zero_self_test_deltas_are_near_zero():
 
 
 def test_failed_trials_are_recorded_not_silently_dropped():
-    # A tiny, single-subject-per-class-ish registry makes some seeds' test
-    # folds land single-class, which AUROC leaves undefined -- confirms the
-    # failure path is exercised and visible, not swallowed.
+    # A tiny registry makes some seeds' test folds single-class, where AUROC is
+    # undefined. Those failures must be reported, not dropped.
     registry = _registry(n_subjects=6, group_size=2)
     result = run_quantification_cell(
         dataset_name="synthetic",
@@ -131,12 +128,12 @@ def test_failed_trials_are_recorded_not_silently_dropped():
 
 
 def test_report_is_none_when_too_few_seeds_succeed():
-    # Force every trial to fail: a working set of 2 subjects, both the same
-    # class, can never produce a two-class test fold.
+    # Force every trial to fail: 2 subjects of the same class never give a two-class
+    # test fold.
     registry = _registry(n_subjects=2, group_size=4)
     df = registry.copy()
     df["x"] = 0.0
-    df["y"] = 0  # every subject is class 0 -- no split can ever see both classes
+    df["y"] = 0  # every subject is class 0
     feature_table = df[["image_uid", "x", "y"]]
 
     result = run_quantification_cell(

@@ -1,5 +1,5 @@
-"""L2 (duplicate contamination) structural detector: does any duplicate
-cluster from an M1 content-duplicate registry cross the train/test split?
+"""L2 (duplicate contamination) detector: does any duplicate cluster in a
+content-duplicate registry cross the train/test split?
 """
 
 from __future__ import annotations

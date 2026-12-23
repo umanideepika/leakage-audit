@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Dataset characteristics. Kaggle ships no patient identifier; subjects are recovered by cross-linking to OASIS-1 (Section~\ref{sec:identity}). Duplicate counts are exact equality of SHA-256 and of a 256-bit dHash.}
+\caption{Dataset characteristics. Kaggle ships no patient identifier; subjects are recovered by cross-linking to OASIS-1. Duplicate counts are exact equality of SHA-256 and of a 256-bit dHash.}
 \label{tab:dataset-characteristics}
 \begin{tabular}{lrr}
 \toprule
@@ -9,12 +9,12 @@ Characteristic & Kaggle Alzheimer's 4-class & OASIS-1 \\
 Total images/records & 44,000 & 1,688 \\
 Classes / labels & 4 (diagnostic class) & binary (CDR $>0$) \\
 Grouping key shipped & none & subject ID \\
-Grouping key recovered & OASIS-1 subject (Sec.~\ref{sec:identity}) & n/a \\
+Grouping key recovered & OASIS-1 subject & n/a \\
 Exact-duplicate images & 657 (1.5\%) & n/a \\
 Near-duplicate images & 3,549 (8.1\%) & n/a \\
 Subjects with imaging & 200 (recovered) & 416 \\
 Labeled + imaged subjects & n/a & 235 \\
-$D_\mathrm{ref}$ partition & held-out subjects (Sec.~\ref{sec:cnn}) & working=1348, $D_\mathrm{ref}$=340 \\
+$D_\mathrm{ref}$ partition & held-out subjects & working=1348, $D_\mathrm{ref}$=340 \\
 Leakage types audited & L2, L3 & L3 \\
 \bottomrule
 \end{tabular}

@@ -48,10 +48,9 @@ _COMMON_KWARGS = dict(
 
 
 def test_uses_no_synthetic_injection_and_returns_a_report():
-    # random_split doesn't guarantee a balanced test fold, so an occasional
-    # seed failing (AUROC undefined on a single-class fold) is expected and
-    # handled, not a bug -- the assertion below only requires most seeds to
-    # survive, matching cell_runner.py's own graceful-degradation contract.
+    # random_split does not balance the test fold, so an occasional seed fails (AUROC is
+    # undefined on a single-class fold). The assertion only requires most seeds to
+    # succeed, as in cell_runner.py.
     registry = _registry()
     report, failed = run_organic_quantification(
         dataset_name="synthetic",
@@ -91,12 +90,9 @@ def test_reports_none_when_too_few_seeds_survive():
 
 
 def test_delta_is_computed_from_random_and_grouped_split_not_construct_arms():
-    # A registry with only singleton groups: random_split and grouped_split
-    # are then identical splits by construction (grouped_split has nothing
-    # to keep together), so Δ must come out at exactly zero for every seed
-    # -- a signature that would NOT hold if construct_arms's severity
-    # machinery (which treats group structure differently) were used
-    # instead.
+    # With only singleton groups, random_split and grouped_split give identical splits,
+    # so Δ is exactly zero on every seed. This would not hold if construct_arms's
+    # severity injection were used instead.
     registry = pd.DataFrame(
         {
             "image_uid": [f"u{i}" for i in range(60)],
@@ -124,7 +120,7 @@ def test_delta_is_computed_from_random_and_grouped_split_not_construct_arms():
 
 
 def test_failed_seeds_are_reported_not_silently_dropped():
-    registry = _registry(n_subjects=6, group_size=2)  # tiny -- some seeds will hit a single-class test fold
+    registry = _registry(n_subjects=6, group_size=2)  # tiny: some seeds will hit a single-class test fold
     report, failed = run_organic_quantification(
         dataset_name="synthetic",
         leakage_type="L3",

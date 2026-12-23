@@ -1,20 +1,13 @@
-"""Detector validation per methodology §7.2: run a detector against positive
-controls (the naive random split — the leaky arm, since it ignores entity
-structure) and negative controls (the grouped split — the clean arm, which
-cannot violate the entity it was built to respect), and report the empirical
-detection rate and false-positive rate.
+"""Detector validation: run a detector on positive controls (a random split,
+which ignores entity structure) and negative controls (a grouped split, which
+cannot violate it), and report detection and false-positive rates.
 
-This validates the two natural endpoints, fully-random vs fully-grouped. The
-graduated severity sweep (methodology §6.4's dose-response, and the
-minimum-detectable-severity ρ* of §7.2) needs the injection harness from §6 —
-`P_clean`/`P_leak` arms with a continuous severity knob — which does not
-exist yet; that is quantification, not detection, and is out of scope here.
+Only the two endpoints are tested here, fully random and fully grouped; graded
+leakage severity is handled by the experiment harness.
 
-`detector_fn` defaults to `audit_structural_split` (LeakAudit's own detector)
-so every existing caller is unaffected, but accepts any callable with the
-same `(registry, split, leakage_type) -> result-with-a-.verdict` shape —
-this is the hook `baselines/` uses to run trivial and heuristic baseline
-detectors through this exact same harness, rather than a second one.
+`detector_fn` defaults to `audit_structural_split` but accepts any callable
+`(registry, split, leakage_type) -> result with .verdict`, so the baselines
+run through the same harness.
 """
 
 from __future__ import annotations

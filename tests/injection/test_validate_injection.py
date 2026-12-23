@@ -34,9 +34,8 @@ def test_self_test_passes_on_real_injection_output():
 
 
 def test_self_test_catches_a_manufactured_violation():
-    # A positive control for the CHECK function itself: feed it trial data
-    # that violates the self-test, to prove it would actually fire if the
-    # injection mechanism were ever broken, not just pass on well-behaved input.
+    # Positive control for the check itself: trial data that violates the self-test must
+    # make it fire.
     trials = pd.DataFrame(
         {
             "severity": [0.0, 0.0],

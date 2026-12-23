@@ -1,8 +1,10 @@
-"""Generates every publication table from already-verified, committed
-outputs. No table here recomputes a statistic; each reads a CSV another
-milestone already wrote and reformats it as a booktabs LaTeX table into
-that same experiment's `outputs/<id>/tables/` directory, per
-`paper/README.md` rule 2. Run via `python -m leakaudit.reporting.tables`.
+"""Booktabs LaTeX tables of the main results.
+
+Each function reads metrics CSVs already written by an experiment and
+writes a table to that experiment's `outputs/<id>/tables/` folder. No
+statistic is recomputed.
+
+    python -m leakaudit.reporting.tables
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ def _fmt_ci(point: float, low: float, high: float) -> str:
     return f"{point:.4f} [{low:.4f}, {high:.4f}]"
 
 
-# --- Table 1: dataset characteristics -----------------------------------
+# Table 1: dataset characteristics
 
 
 def table1_dataset_characteristics(root) -> None:
@@ -43,14 +45,14 @@ def table1_dataset_characteristics(root) -> None:
         ["Total images/records", f"{n_kaggle:,}", f"{n_oasis_records:,}"],
         ["Classes / labels", "4 (diagnostic class)", "binary (CDR $>0$)"],
         ["Grouping key shipped", "none", "subject ID"],
-        ["Grouping key recovered", "OASIS-1 subject (Sec.~\\ref{sec:identity})", "n/a"],
+        ["Grouping key recovered", "OASIS-1 subject", "n/a"],
         ["Exact-duplicate images", f"{n_exact:,} ({_fmt_pct(n_exact / n_kaggle)})", "n/a"],
         ["Near-duplicate images", f"{n_near:,} ({_fmt_pct(n_near / n_kaggle)})", "n/a"],
         ["Subjects with imaging", "200 (recovered)", f"{n_oasis_subjects}"],
         ["Labeled + imaged subjects", "n/a", f"{n_labeled}"],
         [
             "$D_\\mathrm{ref}$ partition",
-            "held-out subjects (Sec.~\\ref{sec:cnn})",
+            "held-out subjects",
             f"working={d_ref_counts.get('working_set', 0)}, $D_\\mathrm{{ref}}$={d_ref_counts.get('d_ref', 0)}",
         ],
         ["Leakage types audited", "L2, L3", "L3"],
@@ -60,14 +62,14 @@ def table1_dataset_characteristics(root) -> None:
     write_booktabs_table(
         df, out / "table1-dataset-characteristics.tex",
         caption="Dataset characteristics. Kaggle ships no patient identifier; subjects are recovered by "
-        "cross-linking to OASIS-1 (Section~\\ref{sec:identity}). Duplicate counts are exact equality of "
+        "cross-linking to OASIS-1. Duplicate counts are exact equality of "
         "SHA-256 and of a 256-bit dHash.",
         label="tab:dataset-characteristics", column_format="lrr",
     )
     print("table1 written")
 
 
-# --- Table 2: detector self-validation -----------------------------------
+# Table 2: detector self-validation
 
 
 def table2_detector_validation(root) -> None:
@@ -102,7 +104,7 @@ def table2_detector_validation(root) -> None:
     print("table2 written")
 
 
-# --- Table 3: baseline comparison -----------------------------------
+# Table 3: baseline comparison
 
 
 def table3_baseline_comparison(root) -> None:
@@ -119,13 +121,13 @@ def table3_baseline_comparison(root) -> None:
         out_df, out / "table3-baseline-comparison.tex",
         caption="LeakAudit's structural detector vs. trivial and heuristic baselines, both datasets, "
         "at the two endpoint controls (severity 0 and 1). The structural detector's perfect rates hold by "
-        "construction (Section~\\ref{sec:setup}); the comparison shows what simpler heuristics miss.",
+        "construction; the comparison shows what simpler heuristics miss.",
         label="tab:baseline-comparison", column_format="llrrrr",
     )
     print("table3 written")
 
 
-# --- Table 4: 002 quantification -----------------------------------
+# Table 4: 002 quantification
 
 
 def table4_quantification_002(root) -> None:
@@ -152,7 +154,7 @@ def table4_quantification_002(root) -> None:
     print("table4 written")
 
 
-# --- Table 5: multi-model comparison -----------------------------------
+# Table 5: multi-model comparison
 
 
 def table5_multi_model(root) -> None:
@@ -178,13 +180,13 @@ def table5_multi_model(root) -> None:
         out_df, out / "table5-multi-model-comparison.tex",
         caption="Model-family comparison on OASIS-1 (clinical features), identical dataset, $D_\\mathrm{ref}$, "
         "splits and seeds; seed-level BCa 95\\% intervals at $\\rho{=}1$ (subject-level intervals in "
-        "Table~\\ref{tab:subject-level-ci}).",
+        "the subject-level CI table).",
         label="tab:multi-model", column_format="lllr",
     )
     print("table5 written")
 
 
-# --- Table 6: Yagis reproduction accuracy comparison -----------------------------------
+# Table 6: Yagis reproduction accuracy comparison
 
 
 def table6_yagis_accuracy(root) -> None:
@@ -211,7 +213,7 @@ def table6_yagis_accuracy(root) -> None:
     print("table6 written")
 
 
-# --- Table 7: organic validation summary -----------------------------------
+# Table 7: organic validation summary
 
 
 def table7_organic_validation(root) -> None:
@@ -243,7 +245,7 @@ def table7_organic_validation(root) -> None:
     out = resolve("outputs/005-organic-leakage-validation/tables", root)
     write_booktabs_table(
         out_df, out / "table7-organic-validation-summary.tex",
-        caption="Organic validation: the slice-level split mechanism of \\citet{yagis2021effect} on OASIS-1, "
+        caption="Organic validation: the slice-level split mechanism of Yagis et al. (2021) on OASIS-1, "
         "with no synthetic injection. The structural detector flags it by construction; the effect of the "
         "organic mechanism on a low-capacity model remains undecided, unlike the maximally injected reference.",
         label="tab:organic-validation", column_format="lll",

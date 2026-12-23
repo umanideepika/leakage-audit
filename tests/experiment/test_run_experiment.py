@@ -26,9 +26,9 @@ def test_load_oasis_inputs_raises_a_clear_error_when_d_ref_is_missing(tmp_path):
     pd.DataFrame({"subject_id": ["s1"], "has_imaging": [True], "CDR": [0.0]}).to_csv(
         processed_dir / "clinical_metadata.csv", index=False
     )
-    # deliberately do not write data/processed/splits/oasis1/d_ref_partition.csv
+    # d_ref_partition.csv is not written
 
-    with pytest.raises(FileNotFoundError, match="run M4a first"):
+    with pytest.raises(FileNotFoundError, match="build the reference set first"):
         _load_oasis_inputs(root)
 
 

@@ -8,4 +8,4 @@
 - Slice-level 99.19% vs subject-level 79.25% (53-subject test set), macro-F1 0.435.
 
 ## Relevance
-Not the corpus we audit (ours has no captions/IDs). Cited to show the distinction and that inflation is seen there too.
+Not the corpus we audit (ours has no captions or IDs). Cited to make the distinction, and to show that inflation appears on that corpus too.

@@ -1,5 +1,5 @@
-# 012: the slice-grouped middle arm for 011 (same corpus, seeds, held-out subjects, recipe).
-# Every copy of an OASIS slice stays on one side; other slices of a patient may cross.
+# Slice-grouped arm for 011, with the same corpus, seeds, held-out subjects, and recipe.
+# All copies of an OASIS slice stay on one side; other slices of the same patient may cross.
 experiment_id: 012-cnn-slice-grouped-arm
 arms: [slice]
 dataset_name: kaggle_alzheimer_4class
@@ -10,7 +10,7 @@ holdout_fraction: 0.2   # drawn from the originals -> the same 41 held-out subje
 holdout_seed: 0
 test_fraction: 0.2
 seeds: [0, 1, 2, 3, 4]
-random_label_control: false   # compute budget: ~5x the images of 007
+random_label_control: false   # skipped for compute: ~5x the images of 007
 bootstrap_seed: 0
 cnn:
   arch: resnet18

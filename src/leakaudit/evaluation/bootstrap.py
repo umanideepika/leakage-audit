@@ -1,12 +1,7 @@
-"""BCa bootstrap confidence intervals (methodology §6.6: "BCa bootstrap 95%
-intervals ... over the paired per-seed differences").
+"""BCa bootstrap confidence intervals over paired per-seed differences.
 
-Reuses `scipy.stats.bootstrap(method="BCa")` rather than a hand-rolled
-implementation: BCa's bias-correction and acceleration constants are
-statistically subtle to get right (they require a jackknife estimate), and a
-mature, widely-used implementation is more trustworthy here than a bespoke
-one written once for this project — the same reasoning `hashing.py` used for
-perceptual image hashing in M0.
+Wraps `scipy.stats.bootstrap(method="BCa")`, since the bias-correction and
+acceleration terms (which need a jackknife) are easy to get wrong by hand.
 """
 
 from __future__ import annotations
@@ -28,10 +23,10 @@ class ConfidenceInterval:
 def bca_confidence_interval(
     values: np.ndarray, confidence_level: float, seed: int, n_resamples: int = 9999
 ) -> ConfidenceInterval:
-    """`values`: one delta per seed (methodology §6.6 — never independently-
-    averaged scores). `seed` controls the bootstrap *resampling* process
-    itself, a separate concern from whatever seeds produced `values` in the
-    first place — no function here reads a global RNG.
+    """BCa interval for the mean of `values` (one paired delta per seed).
+
+    `seed` controls the bootstrap resampling only, not the seeds that produced
+    `values`.
     """
     values = np.asarray(values, dtype=float)
     if values.size == 0:
@@ -42,11 +37,8 @@ def bca_confidence_interval(
     point_estimate = float(np.mean(values))
 
     if values.size == 1 or np.ptp(values) == 0.0:
-        # A single seed, or zero variance across seeds (e.g. a leakage type
-        # whose degradation is exactly zero every time): BCa's acceleration
-        # constant is undefined here, and scipy already degenerates
-        # gracefully to a point interval rather than raising -- confirmed
-        # empirically before relying on it, not merely assumed.
+        # One seed or zero variance (e.g. degradation exactly zero every
+        # time): the BCa acceleration is undefined, so return a point interval.
         return ConfidenceInterval(point_estimate, point_estimate, point_estimate, confidence_level)
 
     result = scipy_bootstrap(

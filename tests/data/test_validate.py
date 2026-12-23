@@ -19,7 +19,7 @@ def _report():
     return ValidationReport(dataset_name="test")
 
 
-# --- raw immutability -------------------------------------------------------
+# Raw immutability
 
 
 def test_snapshot_and_check_raw_immutability_pass_when_untouched(tmp_path):
@@ -47,7 +47,7 @@ def test_check_raw_immutability_fails_on_content_change(tmp_path):
     assert not report.ok
 
 
-# --- kaggle decodability -----------------------------------------------------
+# Kaggle decodability
 
 
 def test_check_kaggle_decodability_passes_when_all_decodable():
@@ -64,7 +64,7 @@ def test_check_kaggle_decodability_fails_on_any_undecodable_row():
     assert not report.ok
 
 
-# --- kaggle filename classification -----------------------------------------
+# Kaggle filename classification
 
 
 def test_check_kaggle_filename_classification_passes_on_known_kinds():
@@ -81,7 +81,7 @@ def test_check_kaggle_filename_classification_fails_on_unrecognized():
     assert not report.ok
 
 
-# --- duplicate cluster purity -------------------------------------------------
+# Duplicate cluster purity
 
 
 def test_check_duplicate_cluster_purity_passes_when_no_cluster_spans_classes():
@@ -112,7 +112,7 @@ def test_validate_kaggle_composes_all_three_checks():
     assert report.ok
 
 
-# --- oasis hdr presence -------------------------------------------------------
+# OASIS .hdr presence
 
 
 def test_check_oasis_hdr_presence_passes_when_all_present():
@@ -129,7 +129,7 @@ def test_check_oasis_hdr_presence_fails_when_missing():
     assert not report.ok
 
 
-# --- oasis acquisition completeness: non-fatal by design ---------------------
+# OASIS acquisition completeness (warning only)
 
 
 def test_check_oasis_acquisition_completeness_passes_at_four():
@@ -149,7 +149,7 @@ def test_check_oasis_acquisition_completeness_warns_not_fails_below_four():
     assert report.ok  # a warning must not trip raise_if_failed
 
 
-# --- oasis clinical cross-reference -------------------------------------------
+# OASIS clinical cross-reference
 
 
 def test_check_oasis_clinical_crossref_passes_when_imaging_is_covered():
@@ -168,7 +168,7 @@ def test_check_oasis_clinical_crossref_fails_when_imaging_is_orphaned():
     assert not report.ok
 
 
-# --- report semantics ---------------------------------------------------------
+# Report semantics
 
 
 def test_raise_if_failed_ignores_warnings():

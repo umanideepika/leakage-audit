@@ -28,7 +28,7 @@ def _make_corpus(raw_dir):
     for n in range(1, 5):
         _write_acquisition(raw_dir / "OAS1_0001_MR1", n)
 
-    # OAS1_0002_MR1: only 3 acquisitions (a real, expected condition in this cohort)
+    # OAS1_0002_MR1: only 3 acquisitions (this occurs in the real cohort)
     for n in range(1, 4):
         _write_acquisition(raw_dir / "OAS1_0002_MR1", n)
 

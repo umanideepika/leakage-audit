@@ -1,29 +1,20 @@
-"""CLI entry point for the Yagis et al. 2021 reproduction: builds a
-slice-level OASIS-1 dataset (`slice_dataset.py`) and runs it through
-LeakAudit's own, entirely unmodified M1-M6 machinery, to compare:
-
-- **reported performance** -- Yagis et al. 2021's published accuracy
-  inflation (slice-level vs. subject-level split), hardcoded in
-  `figures.YAGIS_REPORTED_INFLATION_PCT` from the verified literature note;
-- **this reproduction's own accuracy** under the same two split regimes,
-  using `splits.strategies.random_split`/`grouped_split` (M2) directly --
-  the literal record-pooled-random-split / whole-subject-grouped mechanism
-  Yagis et al. describe;
-- **LeakAudit's Δ_inf / Δ_deg / Δ_tot** (M4/M6's difference-in-differences
-  estimator against `D_ref`), which requires the severity-parameterized
-  `construct_arms` (M3) rather than the literal `random_split` above -- a
-  necessary, explicitly-flagged deviation, not a silent substitution;
-- **LeakAudit's own structural detector's verdicts** (M2's
-  `run_detector_validation`, unmodified) on the same random/grouped splits.
+"""Reproduction of Yagis et al. 2021 on a slice-level OASIS-1 dataset.
 
     python -m leakaudit.reproductions.yagis2021.run_reproduction \\
         --config configs/experiment/003-yagis2021-reproduction.yaml
 
-See experiments/003-yagis2021-reproduction/README.md for the full account of
-what is an exact reproduction, what is a necessary deviation, and what
-remains a limitation.
+Compares:
+- the accuracy inflation Yagis et al. report (slice-level vs. subject-level
+  split), stored in `figures.YAGIS_REPORTED_INFLATION_PCT`;
+- accuracy measured here under the same two splits (`random_split` and
+  `grouped_split`);
+- Δ_inf / Δ_deg / Δ_tot against D_ref. This uses severity injection
+  (`construct_arms`) instead of the plain random split, a deviation from the
+  original setup;
+- structural detector verdicts on the same random and grouped splits.
 
-No side effects on import: everything below runs only from `main()`.
+experiments/003-yagis2021-reproduction/README.md lists what matches the
+original study, what deviates, and the limitations.
 """
 
 from __future__ import annotations
@@ -112,7 +103,7 @@ def main() -> None:
     git_commit = _git_commit(root)
     out_dir = resolve(f"outputs/{cfg['experiment_id']}", root)
 
-    # -- 1. Accuracy comparison (Yagis et al.'s own metric and split mechanism) --
+    # 1. Accuracy under Yagis et al.'s metric and split mechanism.
     clean_accs, leaky_accs = compare_accuracy_under_split_regimes(
         registry_ws, feature_table, _transform_factory, lambda seed: LogisticRegressionModel(seed=seed),
         cfg["seeds"], cfg["test_fraction"], "image_uid", LABEL_COLUMN,
@@ -128,7 +119,7 @@ def main() -> None:
         f"leaky={leaky_mean:.4f} (sd={np.std(leaky_accs):.4f}) | inflation={our_inflation_pct:+.1f}%"
     )
 
-    # -- 2. Detector outputs (M2, unmodified, same random/grouped mechanism) --
+    # 2. Structural detector on the same random/grouped splits.
     detector_report = run_detector_validation(
         registry_ws, DATASET_NAME, "L3", cfg["seeds"], cfg["test_fraction"]
     )
@@ -150,7 +141,7 @@ def main() -> None:
         f"false_positive_rate={detector_report.false_positive_rate} n_undecidable={detector_report.n_undecidable}"
     )
 
-    # -- 3. Delta quantification: severity sweep (M3/M4/M6, unmodified) --
+    # 3. Δ quantification over the severity sweep.
     quant_results = []
     for severity in cfg["severities"]:
         result = run_quantification_cell(
@@ -201,7 +192,7 @@ def main() -> None:
         metrics_rows.append(row)
     _write_csv(pd.concat(metrics_rows, ignore_index=True), out_dir / "metrics" / "quantification.csv")
 
-    # -- Tables --
+    # Tables
     tables_dir = out_dir / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
     (tables_dir / "quantification.md").write_text(render_markdown_table(quant_results))
@@ -224,7 +215,7 @@ def main() -> None:
     )
     (tables_dir / "detector_outputs.md").write_text(detector_table)
 
-    # -- Figures --
+    # Figures
     figures_dir = out_dir / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
     plot_accuracy_comparison(clean_accs, leaky_accs, figures_dir / "accuracy_comparison.png")
@@ -238,7 +229,7 @@ def main() -> None:
         slice_paths_by_subject[subject_id] = paths
     plot_example_slices(slice_paths_by_subject, figures_dir / "example_slices.png")
 
-    # -- Provenance --
+    # Provenance
     resolved = dict(cfg)
     resolved["git_commit"] = git_commit
     resolved["skipped_subjects"] = list(skipped_subjects)

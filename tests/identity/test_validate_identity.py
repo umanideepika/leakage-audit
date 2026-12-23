@@ -15,7 +15,7 @@ def _report():
     return ValidationReport(dataset_name="test")
 
 
-# --- group completeness -------------------------------------------------------
+# Group completeness
 
 
 def test_check_group_completeness_passes_when_all_present():
@@ -32,7 +32,7 @@ def test_check_group_completeness_fails_on_any_missing():
     assert not report.ok
 
 
-# --- exact-nested-in-near: the coalescing precondition -------------------------
+# Exact clusters nested in near clusters (required for coalescing)
 
 
 def test_check_exact_nested_in_near_passes_when_property_holds():
@@ -48,9 +48,8 @@ def test_check_exact_nested_in_near_passes_when_property_holds():
 
 
 def test_check_exact_nested_in_near_fails_on_a_manufactured_violation():
-    # A positive control: this cannot arise from real hash output (identical
-    # bytes always decode to identical pixels), but the check must catch it
-    # if it somehow did — proving it isn't a check that always passes.
+    # Positive control: identical bytes always decode to identical pixels, so this
+    # cannot come from real hashes, but the check must still catch it.
     inventory = pd.DataFrame(
         {
             "exact_cluster_id": ["e1", "e1"],
@@ -69,7 +68,7 @@ def test_check_exact_nested_in_near_passes_when_no_exact_clusters_exist():
     assert report.ok
 
 
-# --- reconstructed group purity -------------------------------------------------
+# Reconstructed group purity
 
 
 def test_check_reconstructed_group_purity_passes_when_pure():
@@ -88,7 +87,7 @@ def test_check_reconstructed_group_purity_fails_on_a_manufactured_cross_class_gr
     assert not report.ok
 
 
-# --- oasis group matches source -------------------------------------------------
+# OASIS group matches source
 
 
 def test_check_oasis_group_matches_source_passes_when_consistent():
@@ -107,7 +106,7 @@ def test_check_oasis_group_matches_source_fails_on_mismatch():
     assert not report.ok
 
 
-# --- composed reports ------------------------------------------------------------
+# Composed reports
 
 
 def test_validate_kaggle_identity_composes_all_checks_and_passes_on_clean_input():

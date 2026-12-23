@@ -1,11 +1,9 @@
 """Inventory scanner for the Kaggle Alzheimer's 4-class corpus.
 
-Structural mismatches between `config` and what's actually on disk (a missing
-class folder, a file that isn't a `.jpg`) raise immediately — those mean the
-config or the dataset layout itself is wrong, not that one record is bad.
-Per-file content problems (an undecodable image) are recorded on the row
-instead, so one bad file doesn't abort a 44,000-file scan; `validate.py`
-decides what to do about them.
+Layout problems (a missing class folder, a non-.jpg file) raise, since they
+mean the config or dataset is wrong. Per-file problems such as an undecodable
+image are recorded on the row so one bad file does not abort the scan;
+`validate.py` decides how to treat them.
 """
 
 from __future__ import annotations
@@ -23,11 +21,9 @@ from leakaudit.data.schema import KAGGLE_INVENTORY_COLUMNS, stable_uid
 _UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _AUG_RE = re.compile(r"^aug_\d+_(.+)$")
 _NAMED_RE = re.compile(r"^(nondem|verymilddem|milddem|moderatedem)\d+$")
-# "26.jpg", "26 (2).jpg" .. "32 (100).jpg": a base numeric filename plus, where
-# a same-named file already existed, a browser/export-style " (N)" collision
-# suffix. Confirmed by inspection (not assumed) to be 1,279 files with distinct
-# content and zero hash overlap against any other file in the corpus — a real
-# third source batch, not noise and not duplicates of anything already present.
+# "26.jpg", "26 (2).jpg" .. "32 (100).jpg": a numeric name with an optional
+# " (N)" collision suffix. These 1,279 files have distinct content and no hash
+# overlap with the rest of the corpus, so they form a separate source batch.
 _INDEXED_EXPORT_RE = re.compile(r"^\d+(?: \(\d+\))?$")
 
 _IGNORED_FILES = {".DS_Store"}
@@ -45,11 +41,11 @@ def _is_resolvable_source(source: str) -> bool:
 
 
 def _classify_filename(stem: str) -> tuple[str, str | None]:
-    """Return (filename_kind, source_token). `filename_kind` is one of
-    "uuid", "named", "indexed_export", "augmented_resolvable",
-    "augmented_unresolvable", or "unrecognized" — the last is a hard signal
-    something in the corpus doesn't match any known naming convention and
-    needs a human look.
+    """Return (filename_kind, source_token).
+
+    `filename_kind` is one of "uuid", "named", "indexed_export",
+    "augmented_resolvable", "augmented_unresolvable", or "unrecognized" (no
+    known naming convention; worth inspecting).
     """
     aug_match = _AUG_RE.match(stem)
     if aug_match:
@@ -66,8 +62,8 @@ def _classify_filename(stem: str) -> tuple[str, str | None]:
 
 
 def _read_image_metadata(path: Path) -> tuple[bool, int | None, int | None, str | None, str | None]:
-    """Return (decodable, width, height, mode, dhash256). Never raises — a
-    corrupt file is a data-quality finding, not a scan-time crash.
+    """Return (decodable, width, height, mode, dhash256). Never raises: a
+    corrupt file is recorded as a data-quality finding.
     """
     try:
         with Image.open(path) as im:
@@ -80,7 +76,7 @@ def _read_image_metadata(path: Path) -> tuple[bool, int | None, int | None, str 
 
 
 def scan_kaggle(config: KaggleScanConfig) -> pd.DataFrame:
-    """Walk `config.raw_dir`, one row per image file, columns per
+    """Walk `config.raw_dir` and return one row per image file with
     `KAGGLE_INVENTORY_COLUMNS`.
     """
     records: list[dict] = []

@@ -1,28 +1,25 @@
 """Subject-level (group) bootstrap intervals for the leakage deltas.
 
-`evaluation.bootstrap.bca_confidence_interval` resamples *seeds*. Seeds are
-computational replicates of one fixed cohort, so that interval measures
-algorithmic variance only. It says nothing about how the estimate would move
-if a different set of subjects had been sampled, which is the uncertainty a
-reader of a 39- or 400-subject study actually cares about.
+`bca_confidence_interval` resamples seeds. Seeds are computational replicates
+on one fixed cohort, so that interval captures algorithmic variance only, not
+how the estimate would change with a different sample of subjects. For a
+39- or 400-subject study the latter matters more.
 
-This module resamples *groups* (subjects, or content clusters) instead:
+This module resamples groups (subjects or content clusters):
 
-  outer level: draw groups with replacement -> integer weight per group
-  inner level: for every seed, recompute R_leak, R_clean, T_leak, T_clean
-               as weighted AUROCs over that seed's predictions, form the
+  outer level: draw groups with replacement, giving an integer weight per group
+  inner level: for each seed, recompute R_leak, R_clean, T_leak, T_clean as
+               weighted scores over that seed's predictions, form the
                per-seed deltas, and average over seeds
 
-The same group weights are applied to every seed and both arms in one
-replicate, so the paired (within-seed, clean-vs-leak) structure of the
-estimator is preserved. Seeds stay fixed: they are averaged, never resampled.
+The same group weights apply to every seed and both arms within a replicate,
+which keeps the paired structure. Seeds are averaged, not resampled.
 
-Intervals are BCa, with the acceleration constant from a leave-one-group-out
-jackknife. `scipy.stats.bootstrap` cannot be used directly because a
-replicate can be undefined (a resample with only one class in some test
-set). Such replicates are dropped and counted, never silently imputed.
-`tests/evaluation/test_group_bootstrap.py` checks this implementation
-against scipy's BCa on a case where both apply.
+Intervals are BCa with the acceleration from a leave-one-group-out jackknife.
+`scipy.stats.bootstrap` is not used because some replicates are undefined (a
+resample with one class in a test set); these are dropped and counted.
+`tests/evaluation/test_group_bootstrap.py` checks agreement with scipy's BCa
+where both apply.
 
 Input is a long prediction table, one row per (seed, arm, target, record):
 
@@ -54,10 +51,12 @@ _CELLS = (("leak", "R"), ("clean", "R"), ("leak", "T"), ("clean", "T"))
 
 
 def weighted_auroc(y_true: np.ndarray, y_score: np.ndarray, weights: np.ndarray) -> float:
-    """AUROC where record i counts `weights[i]` times (ties count one half).
-    NaN if either class has zero total weight. Equivalent to
-    `sklearn.metrics.roc_auc_score(..., sample_weight=weights)`, without its
-    per-call overhead (this runs ~10^5-10^6 times per interval)."""
+    """AUROC with record i counted `weights[i]` times (ties count one half).
+
+    NaN if either class has zero total weight. Matches
+    `sklearn.metrics.roc_auc_score(..., sample_weight=weights)` but is faster,
+    which matters at 10^5 to 10^6 calls per interval.
+    """
     y_true = np.asarray(y_true).astype(bool)
     y_score = np.asarray(y_score, dtype=float)
     weights = np.asarray(weights, dtype=float)
@@ -84,12 +83,12 @@ class GroupBootstrapResult:
     n_seeds: int
     n_resamples_requested: int
     n_resamples_used: int  # replicates where every AUROC was defined
-    replicates: dict  # delta name -> np.ndarray of replicate values (kept for plots / audits)
+    replicates: dict  # delta name -> replicate values
 
 
 class _PreparedPredictions:
-    """Index arrays per (seed, cell), built once so each replicate is only
-    a weight lookup plus four weighted AUROCs per seed."""
+    """Per-(seed, cell) arrays, built once so each replicate costs a weight
+    lookup and four weighted scores per seed."""
 
     def __init__(self, predictions: pd.DataFrame, metric: str = "auroc"):
         if metric not in _METRIC_COLUMNS:
@@ -182,10 +181,9 @@ def group_bootstrap_deltas(
     `metric`: "auroc" (binary; needs y_true, y_score) or "accuracy" (any
     number of classes; needs a boolean `correct` column).
 
-    Raises if fewer than `min_valid_fraction` of replicates are defined:
-    dropping a large share of resamples would bias the interval toward
-    resamples that happen to keep both classes, and that bias should be
-    surfaced, not absorbed.
+    Raises if fewer than `min_valid_fraction` of replicates are defined, since
+    dropping many resamples biases the interval toward those that keep both
+    classes.
     """
     if not 0.0 < confidence_level < 1.0:
         raise ValueError(f"confidence_level must be in (0, 1), got {confidence_level}")

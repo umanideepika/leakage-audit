@@ -1,15 +1,9 @@
-"""Assembles one quantification cell's results — the delta estimates, their
-bootstrap intervals, and (optionally) their equivalence verdicts — into a
-single structured, tabular record, carrying the provenance methodology
-§10.1 requires ("every reported number traces to an experiment ID, a
-resolved config, a git commit, and a seed").
+"""Combine one quantification cell's deltas, bootstrap intervals, and
+optional equivalence verdicts into a single tabular record with provenance
+(experiment config, git commit, seeds).
 
-This is the "§6 table" a future full audit report (methodology §8) would
-cite as an extrapolation; it is not that report itself, which additionally
-needs a detector layer and a declared deployment information set that don't
-exist yet. `config_path` and `git_commit` are supplied by the caller rather
-than auto-detected — consistent with `src/README.md` rule 1 (no hard-coded
-paths) and with this module having no filesystem or git access of its own.
+`config_path` and `git_commit` are passed in by the caller; this module does
+no filesystem or git access.
 """
 
 from __future__ import annotations
@@ -23,7 +17,7 @@ from leakaudit.evaluation.bootstrap import ConfidenceInterval, bca_confidence_in
 from leakaudit.evaluation.equivalence import EquivalenceResult, evaluate_equivalence
 from leakaudit.evaluation.estimator import compute_deltas, standardized_inflation
 
-_DELTA_CONFIDENCE_LEVEL = 0.95  # methodology §6.6: "BCa bootstrap 95% intervals"
+_DELTA_CONFIDENCE_LEVEL = 0.95
 
 
 @dataclass(frozen=True)
@@ -96,7 +90,7 @@ def build_report(
     if len(seed_list) != len(deltas.inf):
         raise ValueError(
             f"seed_list length ({len(seed_list)}) must match the number of paired "
-            f"scores ({len(deltas.inf)}) -- methodology §6.6: one delta per seed"
+            f"scores ({len(deltas.inf)}) ; expected one delta per seed"
         )
 
     delta_inf_ci = bca_confidence_interval(deltas.inf, _DELTA_CONFIDENCE_LEVEL, bootstrap_seed)

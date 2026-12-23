@@ -1,26 +1,14 @@
-"""Fig. 13-14 — `005-organic-leakage-validation` (methodology §7.4): detector
-outputs on the organic (non-injected) Yagis et al. 2021 case; organic vs.
-injected Δ estimates.
+"""Figures 13-14: organic leakage validation (experiment 005).
 
-Reads only `outputs/005-organic-leakage-validation/metrics/{detector_outputs,
-organic_quantification,injected_reference_quantification}.csv` — 005's own
-committed real-data run. No detector or model is re-run.
+Reads the CSVs in `outputs/005-organic-leakage-validation/metrics/`; nothing
+is re-run.
 
-**Fig. 13 question answered:** on a real, independently-documented leakage
-mechanism (never synthetically injected), does LeakAudit's structural
-detector actually fire, and how does it compare to a threshold-based
-baseline that was never calibrated for this feature representation?
-**Where it belongs:** Results / Organic validation section (methodology
-§7.4), opening figure — this is the first real-data detection evidence in
-the paper that isn't built on `construct_arms`.
-
-**Fig. 14 question answered:** does LeakAudit's quantification estimator
-recover a comparable Δ_inf under the organic (literal) split mechanism as
-it does under synthetic injection at maximal severity, on the identical
-dataset/D_ref/seeds? **Where it belongs:** same section, directly after
-Fig. 13 — together the two figures carry this paper's entire §7.4 evidence
-and must never be presented merged with any injected-control result
-(§7.4's own binding separation rule).
+- Figure 13: detection and false positive rates of the structural detector
+  and the anomaly-threshold baseline on the Yagis et al. 2021 case, with no
+  synthetic injection.
+- Figure 14: organic Δ estimates next to the injected estimate at severity
+  1.0 on the same dataset, D_ref and seeds. The organic results are kept
+  separate from the injected-leakage experiments.
 """
 
 from __future__ import annotations
@@ -48,7 +36,7 @@ def generate_fig13(root) -> None:
     ax.bar(x + width / 2, df["false_positive_rate"], width, label="False positive rate", color=COLORS["vermillion"])
 
     labels = [
-        f"{row['detector']}\n(§7.3 {'met' if row['sec73_compliant'] else 'NOT met'})" for _, row in df.iterrows()
+        f"{row['detector'].replace(' (M2)', '')}\n({'held-out threshold' if row['sec73_compliant'] else 'threshold not held out'})" for _, row in df.iterrows()
     ]
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
@@ -74,7 +62,7 @@ def generate_fig14(root) -> None:
     width = 0.35
     fig, ax = plt.subplots(figsize=(7.5, 5))
     for offset, row, label, color in [
-        (-width / 2, organic, "organic (random/grouped split) -- §7.4 evidence", COLORS["vermillion"]),
+        (-width / 2, organic, "organic (random/grouped split)", COLORS["vermillion"]),
         (width / 2, injected, "injected, severity=1.0 (reference only)", COLORS["grey"]),
     ]:
         points = [row[f"{d}_point"] for d in _DELTA_NAMES]
@@ -85,7 +73,7 @@ def generate_fig14(root) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(_DELTA_LABELS)
     ax.set_ylabel("AUROC, 95% BCa CI")
-    ax.set_title("005: organic vs. injected Δ estimates\n(only the organic bars are §7.4 evidence)")
+    ax.set_title("005: organic vs. injected Δ estimates\n(only the organic bars measure organic leakage)")
     ax.legend(fontsize=8)
     fig.tight_layout()
     savefig(fig, 14, "organic-vs-injected-delta")

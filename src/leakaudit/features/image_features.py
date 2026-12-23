@@ -1,16 +1,9 @@
-"""Raw, per-image, stateless feature extraction from Kaggle's JPEGs: basic
-pixel-intensity statistics (mean, std, and three quartiles). These are
-row-independent — computed from one image at a time, with no cross-row
-statistics — so extraction itself carries no fit-scope leakage risk; that
-risk enters only in a downstream fit step (e.g. `StandardScaler`) applied to
-the extracted values.
+"""Per-image pixel-intensity features (mean, std, quartiles) from Kaggle JPEGs.
 
-These are honestly crude features. They are not claimed to have diagnostic
-validity for Alzheimer's severity — the point of this module is to exercise
-real feature construction end to end (decode image -> derive numeric
-features -> feed a model), not to produce a clinically meaningful
-classifier. See `models/` for the same caveat applied to what the resulting
-model can and can't claim.
+Each image is processed independently, so extraction has no fit-scope
+leakage risk; that risk only enters at a downstream fit step such as
+`StandardScaler`. The features are crude and make no claim of diagnostic
+validity. They exist to exercise the pipeline end to end.
 """
 
 from __future__ import annotations

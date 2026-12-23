@@ -1,16 +1,11 @@
-"""A heuristic L2 baseline: flags leakage only when two records are exact
-byte-for-byte duplicates (matching `sha256`), the common "check for
-duplicate files across train/test" practice, blind to near-duplicates
-entirely. This is meaningfully weaker than LeakAudit's own L2 detector,
-whose `group_id` (M1's content-duplicate registry) coalesces near-duplicate
-clusters with exact ones — M0's own validated corpus statistics put the gap
-at 8.07% of the Kaggle corpus (1,386 near-duplicate clusters covering 3,549
-images, `docs/decisions/0001`) that this baseline cannot see at all.
+"""Exact-duplicate baseline for L2: flags leakage only when byte-identical
+files (same sha256) fall on both sides of the split. This is the common
+"check for duplicate files" practice and misses near-duplicates. On the
+Kaggle corpus those are 1,386 near-duplicate clusters covering 3,549 images
+(8.07%), see docs/decisions/0001.
 
-Only meaningful for L2: "exact file duplicate" carries no relationship to
-subject identity, so this baseline is `undecidable` for any other type,
-mirroring `audit_structural_split`'s own discipline of refusing rather than
-guessing.
+Returns `undecidable` for leakage types other than L2, since file identity
+says nothing about subject identity.
 """
 
 from __future__ import annotations
@@ -22,9 +17,8 @@ from leakaudit.leakage_types import REQUIRED_GROUP_TYPE
 
 
 def audit_exact_duplicate_only(registry: pd.DataFrame, split: pd.Series, leakage_type: str) -> StructuralAuditResult:
-    """`registry` must carry an `exact_cluster_id` column (nullable) — the
-    raw sha256-based exact-duplicate cluster id from M0's inventory, joined
-    in by the caller; this baseline never computes hashes itself.
+    """`registry` must have a nullable `exact_cluster_id` column (the sha256
+    cluster id from the data inventory), joined in by the caller.
     """
     if leakage_type not in REQUIRED_GROUP_TYPE:
         raise ValueError(f"unknown leakage_type: {leakage_type!r}")

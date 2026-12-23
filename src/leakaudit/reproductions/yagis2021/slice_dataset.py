@@ -1,17 +1,13 @@
-"""Builds the slice-level dataset this reproduction runs LeakAudit's own
-machinery over: extracts each subject's slices (`slice_extraction.py`) from
-their raw MPRAGE volume (`analyze_format.py`), then hands the results to
-**unmodified** M0/M1/M5 functions exactly as M0/M1 already do for OASIS's
-acquisition-level data — `build_oasis_identity` (M1) needs only
-`image_uid`/`dataset_digest`/`subject_id` columns to produce a valid
-`group_id=subject_id` registry, and `extract_pixel_features` (M5) needs only
-a file path, so a slice is, to both functions, indistinguishable from any
-other image record. No changes to either module were needed.
+"""Slice-level OASIS-1 dataset for the Yagis et al. 2021 reproduction.
 
-Restricted to the same 25 subjects `experiment/oasis_l3_data.py` already
-uses (imaging + a non-null CDR label) and to each subject's first raw
-acquisition (`mpr-1`) only — see the reproduction's README for why not all
-3-4 repeated acquisitions are pooled in.
+Extracts slices from each subject's raw MPRAGE volume, then builds a subject
+registry with `build_oasis_identity` and pixel features with
+`extract_pixel_features`, the same functions used for acquisition-level
+data.
+
+Uses the 25 subjects in `experiment/oasis_l3_data.py` (imaging plus a
+non-null CDR) and only each subject's first acquisition (`mpr-1`); the
+reproduction's README explains why repeat acquisitions are not pooled.
 """
 
 from __future__ import annotations
@@ -40,15 +36,14 @@ def build_slice_dataset(clinical: pd.DataFrame, raw_dir: Path, interim_dir: Path
                         slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> tuple:
     """Returns (registry, feature_table, skipped_subjects).
 
-    `registry`: M1-shaped (`identity.registry.IDENTITY_REGISTRY_COLUMNS`),
-    `group_id=subject_id`, `group_type="subject"` — one row per written slice.
+    `registry`: identity registry (`IDENTITY_REGISTRY_COLUMNS`) with
+    `group_id=subject_id`, one row per slice.
 
-    `feature_table`: one row per slice, `image_uid` + M5's five pixel
-    statistics + `subject_id` + the binarized `demented` label (identical
-    criterion to `oasis_l3_data.py`: CDR > 0).
+    `feature_table`: one row per slice with `image_uid`, `subject_id`, the
+    five pixel statistics and the `demented` label (CDR > 0, as in
+    `oasis_l3_data.py`).
 
-    `skipped_subjects`: labeled subjects with no `mpr-1` raw acquisition on
-    disk — reported, never silently dropped.
+    `skipped_subjects`: labeled subjects with no `mpr-1` scan on disk.
     """
     subject_features = _labeled_subjects(clinical)
 
@@ -106,14 +101,10 @@ def build_slice_dataset(clinical: pd.DataFrame, raw_dir: Path, interim_dir: Path
 
 
 def restrict_reference_set_by_subject(d_ref_partition: pd.DataFrame, registry_labeled: pd.DataFrame) -> pd.Series:
-    """Restricts the already-committed M4a `D_ref` partition
-    (`data/processed/splits/oasis1/d_ref_partition.csv`) to this
-    reproduction's slice-level registry, joined via `subject_id` rather than
-    `image_uid`: M4a's partition has one row per *acquisition*, and this
-    registry's `image_uid`s are new, slice-specific identifiers that never
-    appear in it. The partition itself is never regenerated -- only re-keyed
-    onto the subject identity it already assigns each subject to wholesale
-    (methodology §6.1: `D_ref` is constructed exactly once per dataset).
+    """Map the committed D_ref partition onto the slice-level registry.
+
+    The join is on subject id, because the partition is keyed by acquisition
+    and slice `image_uid`s do not appear in it. D_ref itself is not rebuilt.
     """
     subject_partition = d_ref_partition.drop_duplicates("subject_id").set_index("subject_id")["partition"]
     restricted = registry_labeled[["image_uid", "group_id"]].copy()

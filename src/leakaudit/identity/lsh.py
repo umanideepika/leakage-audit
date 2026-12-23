@@ -1,21 +1,11 @@
-"""Locality-sensitive hashing (banding) for candidate generation.
+"""Locality-sensitive hashing (banding) for near-duplicate candidate pairs.
 
-Comparing every pair of images directly is O(n^2) — at 44,000+ images that's
-~2 billion pairs, which is not viable. Banding makes candidate generation
-roughly linear: split each fixed-width hash into `n_bands` equal chunks;
-any two images sharing an *exact* chunk value in the same band position are
-emitted as a candidate pair. Near-duplicates (small total Hamming distance)
-are very likely to share at least one exact band by the pigeonhole
-principle, so this has high recall for near-duplicates while only ever
-comparing images within the same bucket, not the whole dataset.
-
-This intentionally only proposes *candidates* — it is a recall-oriented
-filter. Precision is enforced afterwards in `phash_matcher.py` by computing
-exact Hamming distance (on the fine-scale hash) only within this much
-smaller candidate set.
-
-Ported from the sister prototype repo (alzheimers-leakage-audit, M1 step 1);
-the only behavioural change is that the skipped-bucket count is returned.
+All-pairs comparison of 44,000+ images is about 2 billion pairs. Instead,
+each hash is split into `n_bands` chunks and images that share an exact chunk
+in the same position become candidates. By the pigeonhole principle,
+near-duplicates (small Hamming distance) almost always share at least one
+band. This step favors recall; candidates are confirmed afterwards with the
+exact Hamming distance on the fine-scale hash.
 """
 
 from __future__ import annotations
@@ -40,25 +30,19 @@ def generate_candidate_pairs(
     n_bands: int = 4,
     max_bucket_size: int = 500,
 ) -> tuple[set[tuple[str, str]], int]:
-    """Return ``(candidates, n_skipped_buckets)``: candidate (id_a, id_b)
-    pairs, a < b lexically, whose hashes share at least one exact band, plus
-    how many oversized buckets were skipped (so callers can record it in a
-    run summary rather than relying on a transient warning alone).
+    """Return ``(candidates, n_skipped_buckets)``.
+
+    `candidates` holds (id_a, id_b) pairs, a < b, that share at least one
+    exact band. `n_skipped_buckets` is returned so callers can record it.
 
     Parameters
     ----------
-    hashes: mapping of image_id -> hash (as produced by `hashes.py`), all of
-        the SAME `total_bits` width (e.g. all coarse 64-bit hashes, or all
-        fine 256-bit hashes — never mix widths in one call).
-    n_bands: number of equal-width chunks each hash is split into. More bands
-        -> smaller chunks -> larger buckets -> higher recall but more
-        candidate pairs to confirm later. `total_bits` must be divisible by
-        `n_bands`.
-    max_bucket_size: buckets larger than this are skipped (logged, not
-        silently ignored) rather than emitting O(bucket^2) pairs — this
-        guards against degenerate inputs (e.g. many near-blank images that
-        are genuinely all near-identical, such as all-black MRI corner
-        slices) blowing up runtime.
+    hashes: image_id -> hash; all hashes must have the same `total_bits` width.
+    n_bands: chunks per hash. More bands give higher recall and more
+        candidates. `total_bits` must be divisible by `n_bands`.
+    max_bucket_size: larger buckets are skipped with a warning instead of
+        emitting O(bucket^2) pairs. This guards against many near-blank
+        images (such as empty MRI slices) hashing to the same bucket.
     """
     if total_bits % n_bands != 0:
         raise ValueError(f"total_bits ({total_bits}) must be divisible by n_bands ({n_bands}).")
@@ -84,7 +68,7 @@ def generate_candidate_pairs(
     if skipped_buckets:
         warnings.warn(
             f"{skipped_buckets} LSH bucket(s) exceeded max_bucket_size={max_bucket_size} and "
-            "were skipped entirely (not sampled) — these are likely near-blank or otherwise "
+            "were skipped entirely (not sampled). These are likely near-blank or otherwise "
             "degenerate images with too little content to hash distinctively. Inspect the "
             "inventory for images with unusually uniform pixel content if this count is large.",
             stacklevel=2,

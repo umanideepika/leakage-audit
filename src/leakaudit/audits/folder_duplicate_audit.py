@@ -1,19 +1,13 @@
-"""Duplicate-contamination (L2) audit of any image benchmark shipped as
-folders: `<root>/<split>/<class>/<file>`, e.g. the Kaggle Brain Tumor MRI
-dataset (`Training/`, `Testing/`).
+"""Duplicate (L2) audit of an image benchmark stored as
+`<root>/<split>/<class>/<file>`, e.g. the Kaggle Brain Tumor MRI dataset.
 
-No ids and no external data are needed. Per image: sha256 (exact copies)
-plus the fuzzy perceptual-hash clusters of `identity.fuzzy_clusters`
-(near-copies: re-encodes, resizes, small edits). Reported:
+Needs no subject ids. Exact copies are found by sha256 and near copies
+(re-encodes, resizes, small edits) by the perceptual-hash clusters in
+`identity.fuzzy_clusters`. Reports test images with a duplicate in train,
+duplicate groups with conflicting class labels, and within-split duplicates.
 
-  * test images with an exact / near duplicate in train  (L2 leakage)
-  * duplicate groups whose members carry different class labels
-    (label noise: the same picture filed under two diagnoses)
-  * within-split duplicate groups (redundancy inflating the effective n)
-
-Near-duplicate figures inherit the fuzzy clustering's thresholds, which
-were calibrated on brain MRI (decision 0003 lineage). On a new dataset they
-are a measurement under those thresholds, not ground truth. Spot-check the
+The near-duplicate thresholds were calibrated on brain MRI (decision 0003),
+so on other data the counts depend on those thresholds. Spot-check the
 listed pairs.
 
     python -m leakaudit.audits.folder_duplicate_audit --images-dir data/raw/kaggle_brain_tumor --out-dir outputs/009-brain-tumor-duplicates
@@ -37,8 +31,10 @@ SPLIT_NAMES = {"train": "train", "training": "train", "test": "test", "testing":
 
 def scan_folder(root: Path) -> pd.DataFrame:
     """One row per image: image_uid (relative path), split, class_label, sha256.
-    The split is the first path component that names a split; the class is
-    the image's parent folder."""
+
+    The split is the first path component naming a split; the class is the
+    parent folder.
+    """
     rows = []
     for p in sorted(root.rglob("*")):
         if not p.is_file() or p.suffix.lower() not in IMAGE_SUFFIXES:
@@ -53,7 +49,7 @@ def scan_folder(root: Path) -> pd.DataFrame:
 
 
 def group_report(meta: pd.DataFrame, group_col: str) -> dict:
-    """Leakage / label-conflict / redundancy figures for one grouping."""
+    """Leakage, label-conflict and redundancy counts for one grouping column."""
     g = meta.groupby(group_col)
     sizes = g["image_uid"].transform("size")
     in_group = meta[sizes > 1]

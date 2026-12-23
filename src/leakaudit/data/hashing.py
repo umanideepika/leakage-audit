@@ -1,6 +1,4 @@
-"""Pure, dataset-agnostic file and content hashing. No knowledge of any
-particular dataset's directory layout lives here.
-"""
+"""Dataset-agnostic file and content hashing."""
 
 from __future__ import annotations
 
@@ -24,22 +22,20 @@ def sha256_file(path: Path) -> str:
 
 
 def dhash_image(image: Image.Image, hash_size: int = DHASH_SIZE) -> str:
-    """Perceptual difference-hash of an already-opened image, as a hex string.
+    """Perceptual difference hash of an opened image, as a hex string.
 
-    Uses the `imagehash` library rather than a hand-rolled implementation:
-    dhash is a well-studied algorithm with known edge cases (resize filter,
-    grayscale conversion order), and a mature, widely used implementation is
-    more trustworthy here than a bespoke one write-once for this project.
+    Uses `imagehash` rather than a custom implementation, since dhash has edge
+    cases (resize filter, grayscale conversion order) it already handles.
     """
     return str(imagehash.dhash(image, hash_size=hash_size))
 
 
 def dataset_digest(file_hashes: list[tuple[str, str]]) -> str:
-    """A single content digest for a dataset: SHA-256 over the sorted list of
-    "relative_path:sha256" lines for every file contributing to it. Changes if
-    any file's content, name, or presence changes anywhere in the dataset —
-    this is the `dataset_digest` stamped onto every inventory table, and it
-    doubles as the `Checksum (sha256)` field for `data/MANIFEST.md`.
+    """SHA-256 over the sorted "relative_path:sha256" lines of all files.
+
+    Changes if any file is added, removed, renamed, or modified. Stored as
+    `dataset_digest` in every inventory table and used as the checksum in
+    `data/MANIFEST.md`.
     """
     lines = sorted(f"{rel}:{h}" for rel, h in file_hashes)
     digest = hashlib.sha256()

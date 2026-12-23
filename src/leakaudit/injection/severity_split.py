@@ -1,25 +1,13 @@
-"""Severity-parameterized split injection (methodology §6.2, §6.4): the
-mechanism that constructs a train/test split with a controlled, continuous
-severity ρ ∈ [0, 1] of group-crossing violation — the dose-response knob
-methodology §5 defines for L2 ("fraction of test rows with a train
-duplicate") and L3 ("fraction of groups spanning folds"), the two leakage
-types whose severity is a property of split construction relative to an M1
-identity registry, and therefore the only two injectable without
-`features/`, `models/`, or `evaluation/`.
+"""Train/test splits with a controlled severity ρ ∈ [0, 1] of group leakage.
 
-ρ is the fraction of *eligible* (size > 1) groups deliberately violated: for
-each such group, members are shuffled and split so that at least one lands on
-each side of the boundary. Singleton groups can never be violated — there is
-nothing to split — and are always packed whole, exactly like every
-un-violated eligible group, reusing `splits.strategies`'s
-`_greedily_pack_groups_to_target` rather than a second copy of the same
-bin-packing logic.
+ρ is the fraction of eligible (size > 1) groups that are split across the
+boundary, with at least one member on each side. Singleton groups and
+unviolated groups are kept whole and packed into test with
+`_greedily_pack_groups_to_target`. Applies to L2 (duplicate groups) and L3
+(subject groups).
 
-At ρ = 0, no group is deliberately violated, so this reduces exactly to
-`grouped_split`'s guarantee: methodology §6.4's mandatory self-test ("ρ = 0
-must reproduce the clean arm within noise") is a structural property here,
-not an empirical hope. `injection.validate_injection` checks it against real
-data rather than only asserting it in this docstring.
+At ρ = 0 no group is split, so the result has the same guarantee as
+`grouped_split`. `injection.validate_injection` checks this on real data.
 """
 
 from __future__ import annotations
@@ -53,10 +41,7 @@ def inject_severity_split(
         raise ValueError(f"test_fraction must be in (0, 1), got {test_fraction}")
     if registry.empty:
         raise ValueError("cannot inject a split into an empty registry")
-    # `construct_arms` already checks this before calling in, but this
-    # function is itself a public, directly-importable entry point -- a
-    # caller that bypasses `construct_arms` must not silently get a record
-    # that always defaults to "train" regardless of requested severity.
+    # Also checked in `construct_arms`, repeated here for direct callers.
     validate_group_id_present(registry)
 
     rng = np.random.default_rng(seed)
@@ -73,14 +58,9 @@ def inject_severity_split(
     violated_groups = shuffled_eligible[:n_violated]
     whole_eligible_groups = shuffled_eligible[n_violated:]
 
-    # Vectorized throughout: `.get_group()` in a per-group loop over tens of
-    # thousands of groups (Kaggle has ~41,800, most of them singletons) does
-    # a fresh sub-frame construction on every call and does not scale --
-    # confirmed by this implementation stalling on the real Kaggle corpus.
-    # The Python-level loop below is bounded by `violated_groups`, which is
-    # always small (at most the number of *eligible*, i.e. multi-member,
-    # groups -- 1,386 for Kaggle even at severity=1.0), never by the full
-    # group count.
+    # Vectorized: a per-group `.get_group()` loop is too slow on Kaggle's
+    # ~41,800 groups. The only Python loop is over violated groups, which is
+    # bounded by the eligible count (1,386 for Kaggle).
     fold = pd.Series("train", index=registry.index, dtype=object)
     test_records_from_violated = 0
 
@@ -90,8 +70,7 @@ def inject_severity_split(
         violated_df = violated_df.iloc[rng.permutation(len(violated_df))]
         violated_df["_rank_in_group"] = violated_df.groupby("group_id").cumcount()
 
-        # 1 <= k <= size-1: guarantees both sides non-empty regardless of
-        # group size, varied per group and seed rather than fixed at 1.
+        # 1 <= k <= size-1 keeps both sides non-empty; k varies per group.
         k_by_group = {gid: int(rng.integers(1, int(sizes[gid]))) for gid in violated_groups}
         violated_df["_k"] = violated_df["group_id"].map(k_by_group)
 

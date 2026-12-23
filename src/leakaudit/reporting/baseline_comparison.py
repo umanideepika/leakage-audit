@@ -1,27 +1,14 @@
-"""Fig. 4 — detector comparison (LeakAudit structural vs. trivial/heuristic
-baselines), both datasets. Fig. 5 — Kaggle L2 severity-sensitivity sweep,
-LeakAudit structural vs. exact-duplicate-only.
+"""Figures 4-5: structural detector vs. baselines.
 
-Reads only `outputs/baseline-comparison/metrics/{baseline_comparison,
-kaggle_l2_severity_sweep}.csv` — the baselines milestone's own committed,
-already-verified real-data comparison. No detector is re-run here.
+Reads `outputs/baseline-comparison/metrics/`; no detector is re-run.
 
-**Fig. 4 question answered:** is LeakAudit's structural detector better
-than the floor a trivial or simple heuristic baseline sets, on both
-datasets? Methodology §7.2: "a detection rate reported without a baseline
-is not a result." **Where it belongs:** Results / Detection section,
-directly presenting the baseline milestone's headline comparison.
-
-**Fig. 5 question answered:** Fig. 4's two endpoint controls
-(fully-random vs. fully-grouped split) show LeakAudit's structural
-detector *tied* with the much simpler exact-duplicate-only heuristic on
-Kaggle (both 1.00/0.00) — is that a real tie, or an artifact of how blunt
-a fully-random split is on a 44,000-record corpus? Fig. 5 answers this
-directly: swept to realistic, low severities, the heuristic misses 90% of
-single-group violations the real detector always catches. **Where it
-belongs:** Results / Detection section, immediately after Fig. 4 — the two
-figures must appear together, since Fig. 5 is what prevents Fig. 4's
-endpoint numbers from being read as showing no capability gap.
+- Figure 4: detection and false positive rates against trivial and
+  heuristic baselines on both datasets.
+- Figure 5: Kaggle L2 severity sweep. At the endpoints (fully random vs.
+  fully grouped split) the structural detector and the exact-duplicate-only
+  heuristic tie at 1.00/0.00. At low severities the heuristic misses 90% of
+  single-group violations that the structural detector catches, so the two
+  figures should be read together.
 """
 
 from __future__ import annotations
@@ -68,11 +55,8 @@ def generate_fig04() -> None:
         ax.set_title(_DATASET_LABELS[dataset_name])
         ax.set_ylim(0, 1.2)
     axes[0].set_ylabel("Rate (20 seeds)")
-    # Proxy, color-neutral legend handles: color already encodes "which
-    # detector" (redundant with the x-tick labels), so the legend here
-    # explains only what solid vs. hatched bars mean, not per-bar color.
-    # Placed as a shared figure-level legend below the axes, not inside
-    # either panel, so it never overlaps a bar reaching height 1.0.
+    # Neutral legend for solid vs. hatched bars (detectors are named on the
+    # x-axis). Placed below the axes so it never covers a bar at 1.0.
     legend_handles = [
         mpatches.Patch(facecolor=COLORS["grey"], label="Detection rate"),
         mpatches.Patch(facecolor=COLORS["grey"], alpha=0.5, hatch="//", label="False positive rate"),

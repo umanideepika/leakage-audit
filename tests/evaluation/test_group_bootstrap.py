@@ -66,9 +66,10 @@ def test_bca_interval_degenerates_to_point_for_constant_replicates():
 
 
 def _synthetic_predictions(n_seeds=4, n_working=30, n_ref=20, leak_boost=0.15, seed=0, identical_arms=False):
-    """Working-set subjects host R; disjoint D_ref subjects host T. Each
-    subject contributes 3 records sharing one label. The leak arm's R scores
-    are pushed toward the label (optimism), its T scores are not."""
+    """Working-set subjects host R; disjoint D_ref subjects host T. Each subject
+    contributes 3 records with one label. The leak arm's R scores are pushed toward
+    the label (optimism); its T scores are not.
+    """
     rng = np.random.default_rng(seed)
     subject_label = {f"w{i}": i % 2 for i in range(n_working)} | {f"r{i}": i % 2 for i in range(n_ref)}
     rows = []
@@ -134,8 +135,7 @@ def test_injected_optimism_is_detected_and_interval_brackets_estimate():
 
 
 def test_group_interval_is_wider_than_seed_only_interval_when_subjects_vary():
-    """The point of this module: seed-only resampling understates
-    uncertainty that comes from which subjects were sampled."""
+    """Seed-only resampling understates subject-sampling uncertainty."""
     from leakaudit.evaluation.bootstrap import bca_confidence_interval
 
     preds = _synthetic_predictions(leak_boost=0.2, n_working=24, n_ref=16)

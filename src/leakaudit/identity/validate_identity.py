@@ -1,9 +1,4 @@
-"""Validation checks for the M1 identity registry. Reuses `ValidationReport`
-from `leakaudit.data.validate` rather than a second reporting mechanism, and
-follows the same discipline: every check that could plausibly fail on real
-data gets exercised with a positive control in the test suite, not just
-trusted because the reasoning behind it seems airtight.
-"""
+"""Validation checks for the identity registry, reported via `ValidationReport`."""
 
 from __future__ import annotations
 
@@ -21,12 +16,10 @@ def check_group_completeness(registry: pd.DataFrame, report: ValidationReport) -
 
 
 def check_exact_nested_in_near(inventory: pd.DataFrame, report: ValidationReport) -> None:
-    """Empirically verifies the property `build_kaggle_identity`'s coalescing
-    relies on: every exact-duplicate cluster's members share exactly one
-    near-duplicate cluster. True by construction (identical bytes decode to
-    identical pixels, so `dhash256` matches too) — checked rather than only
-    assumed, since a hashing bug or an unexpected decode edge case could
-    violate it silently otherwise.
+    """Check that each exact-duplicate cluster maps to one near-duplicate cluster.
+
+    `build_kaggle_identity` relies on this. It should hold by construction,
+    but a hashing or decoding bug could break it.
     """
     sub = inventory.loc[inventory["exact_cluster_id"].notna()]
     if sub.empty:
@@ -49,10 +42,10 @@ def check_exact_nested_in_near(inventory: pd.DataFrame, report: ValidationReport
 def check_reconstructed_group_purity(
     registry: pd.DataFrame, inventory: pd.DataFrame, report: ValidationReport
 ) -> None:
-    """Re-derives class purity on the *final coalesced* group_id, independent
-    of M0's per-cluster-type check. The coalesced group is a new artifact —
-    its purity is not automatically inherited just because its two source
-    columns were each individually pure.
+    """Check that no final group_id spans more than one class label.
+
+    Purity of the source cluster columns does not guarantee purity of the
+    coalesced groups.
     """
     merged = registry.merge(inventory[["image_uid", "class_label"]], on="image_uid", how="left")
     spans = merged.groupby("group_id")["class_label"].nunique()

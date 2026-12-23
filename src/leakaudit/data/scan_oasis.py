@@ -1,12 +1,11 @@
 """Inventory scanner for the OASIS-1 cross-sectional collection.
 
-`ID` in the clinical spreadsheet, and the per-subject folder name, are both a
-*session* identifier (`OAS1_0001_MR1`), not a subject identifier: 20 of the 436
-clinical rows are second sessions (`_MR2`) for a subject also seen at `_MR1`.
-The grouping key that must not cross a fold boundary (§5 L3 of the frozen
-methodology) is the subject alone (`OAS1_0001`), so `subject_id` and
-`session_id` are kept as two separate columns rather than one — collapsing
-them would silently let one subject's two sessions land in different folds.
+The clinical `ID` and the folder name identify a session (`OAS1_0001_MR1`),
+not a subject: 20 of the 436 clinical rows are second sessions (`_MR2`) of a
+subject also seen at `_MR1`. The grouping key for L3 is the subject
+(`OAS1_0001`), so `subject_id` and `session_id` are kept as separate columns.
+Grouping by session would let one subject's two sessions fall in different
+folds.
 """
 
 from __future__ import annotations
@@ -39,8 +38,8 @@ class OasisScanConfig:
 
 def _discover_session_dirs(raw_dir: Path) -> list[tuple[Path, str, str]]:
     """Return (dir_path, subject_id, session_id) for every session folder.
-    Raises on any entry that doesn't match the expected naming — a structural
-    mismatch, not a per-record data-quality question.
+
+    Raises on any folder that does not match the expected naming.
     """
     out = []
     for entry in sorted(raw_dir.iterdir()):
@@ -95,8 +94,8 @@ def _read_clinical_table(raw_dir: Path, xlsx_name: str) -> pd.DataFrame:
 
 
 def scan_oasis(config: OasisScanConfig) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return (imaging_inventory, clinical_inventory) — one row per raw MPRAGE
-    acquisition file, and one row per clinical record, respectively.
+    """Return (imaging_inventory, clinical_inventory): one row per raw MPRAGE
+    acquisition file and one row per clinical record.
     """
     clinical = _read_clinical_table(config.raw_dir, config.clinical_xlsx_name)
 

@@ -1,18 +1,9 @@
-"""Thin wrappers around scikit-learn model families. Methodology §6.5 treats
-"model family" as a blocking/experimental factor; `LogisticRegressionModel`
-was M5's first family, with a clear extension point (`model_factory`
-callables accepted throughout `models/pipeline.py`, unchanged since M5) for
-adding others later rather than building a multi-family registry ahead of
-need. `LinearSVMModel` and `RandomForestModel` below populate that same
-extension point for the multi-model comparison
-(`experiment/run_multi_model_comparison.py`); no change to `models/pipeline.py`
-or anything upstream of it was needed to add either.
+"""Thin wrappers around scikit-learn classifiers.
 
-Reuses scikit-learn directly rather than a hand-rolled classifier:
-convergence and numerical stability of the fitting procedure are exactly the
-kind of thing a mature, widely-used library gets right that a bespoke
-implementation risks getting subtly wrong — the same reasoning `bootstrap.py`
-used for BCa and `hashing.py` used for perceptual image hashing.
+Each class is passed to `models/pipeline.py` through a `model_factory`
+callable. Model family is an experimental factor; logistic regression is the
+main model, and the linear SVM and random forest are used in the multi-model
+comparison (`experiment/run_multi_model_comparison.py`).
 """
 
 from __future__ import annotations
@@ -45,10 +36,7 @@ class LogisticRegressionModel:
         return self._model.predict(features)
 
     def predict_proba(self, features: np.ndarray) -> np.ndarray:
-        """Columns are aligned to `self.classes_`, matching scikit-learn's
-        own convention — callers needing one class's probability column
-        look it up via `list(self.classes_).index(that_class)`.
-        """
+        """Class probabilities, with columns ordered as `self.classes_`."""
         if self._model is None:
             raise RuntimeError("LogisticRegressionModel.predict_proba() called before fit()")
         return self._model.predict_proba(features)
@@ -56,24 +44,12 @@ class LogisticRegressionModel:
 
 @dataclass
 class LinearSVMModel:
-    """A second model family (methodology §6.5 treats model family as a
-    blocking/experimental factor) populating the `model_factory` extension
-    point `models/pipeline.py` already exposes — no change to that module
-    was needed to add this.
+    """Linear SVM with sigmoid (Platt) calibration.
 
-    Wraps `sklearn.svm.LinearSVC` inside `CalibratedClassifierCV`: a plain
-    `LinearSVC` has no `predict_proba` (only `decision_function`), and
-    `models.pipeline.score_pipeline`'s AUROC path calls `predict_proba`
-    directly — reused unmodified here, so the model must supply what that
-    path already expects rather than the pipeline being changed to accept
-    a different score type. `CalibratedClassifierCV` is scikit-learn's own
-    mechanism for this (Platt/sigmoid calibration via internal cross-
-    validation), not a bespoke calibration written for this project.
-    `cv=3` (not scikit-learn's default 5) is fixed to remain workable on
-    the smallest real training folds this project runs (OASIS's ~21-subject
-    working set); with `shuffle=False` (scikit-learn's default for an
-    integer `cv`), the internal fold split is already deterministic and
-    needs no seed of its own — only the underlying `LinearSVC` does.
+    `LinearSVC` has no `predict_proba`, which the AUROC scoring path needs,
+    so it is wrapped in `CalibratedClassifierCV`. `cv=3` instead of the
+    default 5 so it still works on the smallest OASIS training folds (~21
+    subjects). The internal folds are unshuffled and therefore deterministic.
     """
 
     seed: int
@@ -101,11 +77,7 @@ class LinearSVMModel:
 
 @dataclass
 class RandomForestModel:
-    """A third model family (methodology §6.5), populating the same
-    `model_factory` extension point as `LinearSVMModel` above. Unlike a
-    linear SVM, `sklearn.ensemble.RandomForestClassifier` has native
-    `predict_proba`, so no calibration wrapper is needed.
-    """
+    """Random forest. Has native `predict_proba`, so no calibration is needed."""
 
     seed: int
     n_estimators: int = 200

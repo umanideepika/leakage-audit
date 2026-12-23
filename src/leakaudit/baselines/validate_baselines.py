@@ -1,9 +1,6 @@
-"""Orchestrates a head-to-head comparison of LeakAudit's own structural
-detector against trivial and heuristic baselines, all run through the
-unmodified `audits.validate_detector.run_detector_validation` harness with
-`detector_fn` swapped — so every detector in a comparison is evaluated on
-*identical* splits (same seeds, same registry), not just similarly-generated
-ones from separate runs.
+"""Run the structural detector and the baselines through
+`run_detector_validation` with `detector_fn` swapped, so every detector sees
+identical splits (same seeds, same registry).
 """
 
 from __future__ import annotations
@@ -22,9 +19,10 @@ def compare_detectors(
     seeds: list,
     test_fraction: float = 0.2,
 ) -> pd.DataFrame:
-    """`detectors`: a mapping of detector name -> detector_fn, each with the
-    `(registry, split, leakage_type) -> StructuralAuditResult`-shaped call
-    signature. Returns one row per detector.
+    """Evaluate each detector on the random/grouped controls.
+
+    `detectors` maps name to a function `(registry, split, leakage_type) ->
+    StructuralAuditResult`. Returns one row per detector.
     """
     rows = []
     for detector_name, detector_fn in detectors.items():
@@ -54,13 +52,12 @@ def compare_detectors_at_severities(
     seeds: list,
     test_fraction: float = 0.2,
 ) -> pd.DataFrame:
-    """Like `compare_detectors`, but sweeps M3's severity-graduated injection
-    (`construct_arms`) instead of only the two fixed endpoints
-    (fully-random / fully-grouped). The endpoint comparison alone can hide a
-    real capability gap: on a large corpus, a fully-random split crosses
-    *some* violating group almost surely, so a narrow detector and a
-    comprehensive one can both hit 100% detection at severity 1.0 even
-    though only one of them generalizes to smaller, more realistic leaks.
+    """Like `compare_detectors`, but over a sweep of injected leakage
+    severities (`construct_arms`) rather than only the two endpoints.
+
+    On a large corpus a fully random split almost surely breaks some group, so
+    a narrow detector and a complete one can both reach 100% detection at
+    severity 1.0. Lower severities separate them.
     """
     rows = []
     for severity in severities:

@@ -1,31 +1,14 @@
-"""Fig. 2 — Structural detector positive/negative-control validation on
-real data (both datasets). Fig. 3 — dose-response (severity-sweep)
-validation on real data (both datasets).
+"""Figures 2-3: structural detector validation on real data.
 
-Reads only `data/processed/{kaggle_alzheimer_4class,oasis1}/structural_audit_l{2,3}_trials.csv`
-and `injection_dose_response_l{2,3}_trials.csv` — M2's and M3's own
-already-verified, committed real-data validation trial records (M2/M3
-milestones). No detector is re-run and no new trial is generated here;
-every number plotted already exists on disk.
+Reads the existing trial records
+`data/processed/{kaggle_alzheimer_4class,oasis1}/structural_audit_l{2,3}_trials.csv`
+and `injection_dose_response_l{2,3}_trials.csv`; nothing is re-run.
 
-**Fig. 2 question answered:** before any comparative or quantitative claim
-is trusted, does the structural detector even work — does it fire on a
-genuinely leaky split and stay silent on a genuinely clean one, on real
-data, for both datasets and leakage types the benchmark covers?
-**Where it belongs:** Methods / Detector section, immediately after the
-detector is defined — this is the sanity-check figure a reader needs
-before any downstream result (baseline comparison, organic validation) is
-credible at all.
-
-**Fig. 3 question answered:** how much injected severity does the
-detector need before it fires? (Methodology §7.2's ρ*, "the number that
-belongs in the abstract.") **Where it belongs:** Methods / Detector
-section, directly after Fig. 2 — together they form the complete detector
-self-validation evidence. The figure's own caption must note the
-resolution limit honestly: only 5 severities {0, 0.25, 0.5, 0.75, 1.0}
-were swept in this committed data, so ρ* is bounded to (0, 0.25], not
-pinned to an exact value — a finer sweep was not run for this figure, and
-none is invented here.
+- Figure 2: detection rate on the leaky control and false positive rate on
+  the clean control, for both datasets.
+- Figure 3: detection rate against injected severity. Only five severities
+  (0, 0.25, 0.5, 0.75, 1.0) were run, so the detection threshold ρ* is only
+  bounded to (0, 0.25].
 """
 
 from __future__ import annotations
@@ -89,10 +72,8 @@ def generate_fig03() -> None:
 
     root = find_repo_root()
     fig, ax = plt.subplots(figsize=(6.5, 4.5))
-    # Both datasets' detection-rate curves turn out numerically identical
-    # (see the printed dict below) -- distinct linestyles and marker sizes
-    # keep both series visible even where they perfectly overlap, rather
-    # than one silently hiding behind the other.
+    # The two curves are identical, so different line styles and marker
+    # sizes keep both visible.
     styles = {"Kaggle (L2)": dict(marker="o", linestyle="-", markersize=11, linewidth=3),
               "OASIS-1 (L3)": dict(marker="s", linestyle="--", markersize=6, linewidth=1.5)}
     colors = {"Kaggle (L2)": COLORS["orange"], "OASIS-1 (L3)": COLORS["blue"]}

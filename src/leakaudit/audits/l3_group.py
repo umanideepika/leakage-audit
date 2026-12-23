@@ -1,5 +1,5 @@
-"""L3 (group leakage) structural detector: does any subject's records cross
-the train/test split?
+"""L3 (group leakage) detector: does any subject have records on both sides
+of the train/test split?
 """
 
 from __future__ import annotations

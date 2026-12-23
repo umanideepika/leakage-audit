@@ -1,8 +1,12 @@
-# 004 — Results
+# 004: Results
 
-Full numeric outputs: `outputs/004-multi-model-comparison/{metrics,tables,figures}/`.
-Dataset: OASIS-1, 21 working-set subjects (78 records), 4 `D_ref` subjects
-(16 records) — identical to `002-subject-wise-split/`.
+Cohort: full OASIS-1 release (188 working-set, 47 reference-set labelled subjects).
+
+**Commit:** `d5a834c4e2fc18338e4ed0df982abc0cd9e3a452`
+**Config:** `configs/experiment/004-multi-model-comparison.yaml`
+**Full numeric outputs:** `outputs/004-multi-model-comparison/{metrics,tables,figures}/`
+
+Dataset, splits and `D_ref` are identical to `002-subject-wise-split/`.
 
 ## 1. Detection results (model-independent)
 
@@ -10,122 +14,102 @@ Dataset: OASIS-1, 21 working-set subjects (78 records), 4 `D_ref` subjects
 |---|---|---|---|---|
 | oasis1 | L3 | **1.00** | **0.00** | 0 |
 
-Computed once: `audit_structural_split` (M2) verdicts a split from
-`group_id` alone and never fits a model, so this result is identical for
-all three model families by construction, not by coincidence. **This is
-itself the first finding**: LeakAudit's structural detection layer is
-provably invariant to model choice. Only the *quantification* layer
-(Δ_inf/Δ_deg/Δ_tot) depends on which model was fit.
+Computed once. `audit_structural_split` decides from `group_id` alone and
+never fits a model, so the result is identical for all three model families
+by construction. Only the quantification layer (Δ_inf/Δ_deg/Δ_tot) depends
+on the model.
 
-## 2. Δ_inf / Δ_deg / Δ_tot by model, all severities
+## 2. Δ_inf by model, all severities
 
-| Model | Severity | Δ_inf (95% CI) | Δ_deg (95% CI) | Δ_tot (95% CI) |
+| Model | Severity | Δ_inf (95% CI, seeds) | Δ_inf (95% CI, subjects) | Equivalence (Δ_inf) |
 |---|---|---|---|---|
-| logistic_regression | 0.00 | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] |
-| logistic_regression | 0.25 | -0.0094 [-0.1482, 0.1137] | 0.0000 [-0.0500, 0.0500] | -0.0094 [-0.1491, 0.1217] |
-| logistic_regression | 0.50 | 0.0484 [-0.0806, 0.1645] | 0.0167 [0.0000, 0.0833] | 0.0318 [-0.0905, 0.1433] |
-| logistic_regression | 0.75 | 0.0499 [-0.0733, 0.1754] | 0.0167 [0.0000, 0.0833] | 0.0332 [-0.0831, 0.1513] |
-| logistic_regression | 1.00 | 0.0488 [-0.0730, 0.1823] | 0.0167 [0.0000, 0.0833] | 0.0322 [-0.0818, 0.1646] |
-| linear_svm | 0.00 | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] |
-| linear_svm | 0.25 | -0.0352 [-0.4384, 0.2784] | 0.1000 [-0.1667, 0.3500] | -0.1352 [-0.3026, 0.0092] |
-| linear_svm | 0.50 | **-0.4841 [-0.8707, -0.0998]** | -0.2500 [-0.5000, -0.0167] | -0.2341 [-0.4189, -0.0466] |
-| linear_svm | 0.75 | -0.0572 [-0.3851, 0.3177] | 0.0667 [-0.1833, 0.3167] | -0.1239 [-0.2490, 0.0360] |
-| linear_svm | 1.00 | -0.2084 [-0.5757, 0.1780] | -0.0333 [-0.3167, 0.2500] | -0.1751 [-0.2904, -0.0213] |
-| random_forest | 0.00 | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] |
-| random_forest | 0.25 | 0.0542 [-0.0472, 0.1579] | -0.0333 [-0.1667, 0.0000] | 0.0875 [-0.0248, 0.2030] |
-| random_forest | 0.50 | **0.2041 [0.1128, 0.3014]** | -0.0333 [-0.1667, 0.0000] | **0.2374 [0.1430, 0.3361]** |
-| random_forest | 0.75 | **0.2041 [0.1128, 0.3014]** | -0.0333 [-0.1667, 0.0000] | **0.2374 [0.1430, 0.3361]** |
-| random_forest | 1.00 | **0.2041 [0.1128, 0.3014]** | -0.0333 [-0.1667, 0.0000] | **0.2374 [0.1430, 0.3361]** |
+| logistic_regression | 0.00 | 0.0000 [0.0000, 0.0000] | [0.0000, 0.0000] | equivalent_to_zero |
+| logistic_regression | 0.25 | -0.0085 [-0.0544, 0.0411] | [-0.0466, 0.0320] | undecided |
+| logistic_regression | 0.50 | 0.0069 [-0.0339, 0.0458] | [-0.0279, 0.0414] | undecided |
+| logistic_regression | 0.75 | 0.0068 [-0.0249, 0.0370] | [-0.0262, 0.0401] | undecided |
+| logistic_regression | 1.00 | 0.0021 [-0.0284, 0.0283] | [-0.0288, 0.0329] | undecided |
+| linear_svm | 0.00 | 0.0000 [0.0000, 0.0000] | [0.0000, 0.0000] | equivalent_to_zero |
+| linear_svm | 0.25 | -0.0079 [-0.0532, 0.0421] | [-0.0454, 0.0322] | undecided |
+| linear_svm | 0.50 | 0.0062 [-0.0357, 0.0453] | [-0.0304, 0.0417] | undecided |
+| linear_svm | 0.75 | 0.0068 [-0.0237, 0.0382] | [-0.0272, 0.0400] | undecided |
+| linear_svm | 1.00 | 0.0056 [-0.0262, 0.0318] | [-0.0251, 0.0365] | undecided |
+| random_forest | 0.00 | 0.0000 [0.0000, 0.0000] | [0.0000, 0.0000] | equivalent_to_zero |
+| random_forest | 0.25 | **0.2093 [0.1710, 0.2522]** | [0.1501, 0.2755] | **detectably_nonzero** |
+| random_forest | 0.50 | **0.2550 [0.2236, 0.2931]** | [0.1903, 0.3391] | **detectably_nonzero** |
+| random_forest | 0.75 | **0.2568 [0.2287, 0.2944]** | [0.1922, 0.3406] | **detectably_nonzero** |
+| random_forest | 1.00 | **0.2559 [0.2272, 0.2926]** | [0.1891, 0.3383] | **detectably_nonzero** |
 
-Bold = 95% CI excludes zero (`detectably_nonzero`). See
+## 3. Δ_deg and Δ_tot by model
+
+| Model | Severity | Δ_deg (95% CI) | Δ_tot (95% CI) |
+|---|---|---|---|
+| logistic_regression | 0.25 | 0.0048 [-0.0011, 0.0120] | -0.0133 [-0.0599, 0.0367] |
+| logistic_regression | 0.50 | -0.0044 [-0.0120, 0.0034] | 0.0113 [-0.0267, 0.0484] |
+| logistic_regression | 0.75 | 0.0003 [-0.0088, 0.0105] | 0.0065 [-0.0271, 0.0368] |
+| logistic_regression | 1.00 | -0.0076 [-0.0170, 0.0017] | 0.0098 [-0.0213, 0.0382] |
+| linear_svm | 0.25 | 0.0037 [-0.0035, 0.0105] | -0.0115 [-0.0583, 0.0389] |
+| linear_svm | 0.50 | -0.0066 [-0.0149, 0.0005] | 0.0128 [-0.0260, 0.0501] |
+| linear_svm | 0.75 | -0.0009 [-0.0090, 0.0090] | 0.0077 [-0.0264, 0.0387] |
+| linear_svm | 1.00 | -0.0066 [-0.0152, 0.0025] | 0.0122 [-0.0199, 0.0410] |
+| random_forest | 0.25 | -0.0084 [-0.0292, 0.0121] | 0.2178 [0.1755, 0.2661] |
+| random_forest | 0.50 | -0.0171 [-0.0374, -0.0021] | 0.2722 [0.2396, 0.3131] |
+| random_forest | 0.75 | -0.0153 [-0.0348, 0.0020] | 0.2722 [0.2396, 0.3131] |
+| random_forest | 1.00 | -0.0162 [-0.0357, -0.0005] | 0.2722 [0.2396, 0.3131] |
+
+All deltas are 0.0000 with zero-width intervals at ρ = 0 for every model.
+SESOI = 0.01 AUROC. Equivalence uses the 90% interval against ±SESOI (see
+`docs/methodology.md`). The subject-level interval resamples the 235
+labelled subjects (2,000 resamples). Bold = `detectably_nonzero`. See
 `figures/delta_inf_by_model.png` and `figures/delta_comparison_severity1.png`.
 
-The ρ = 0 self-test passes exactly for all three models (every delta
-0.0000, zero-width interval) — the harness is not confounded by model
-choice.
+## 4. Runtime
 
-## 3. Runtime
+| Model | Seconds per seed (fit + score, both arms) | Seconds per severity (20 seeds) | Relative to logistic regression |
+|---|---|---|---|
+| logistic_regression | 0.016–0.018 | 0.32–0.35 | 1x |
+| linear_svm | 0.026–0.028 | 0.53–0.56 | about 1.6x |
+| random_forest | 0.328–0.340 | 6.56–6.81 | about 20x |
 
-| Model | Seconds / seed (fit + score, both arms) | Relative to logistic regression |
-|---|---|---|
-| logistic_regression | ~0.008–0.009 | 1x |
-| linear_svm | ~0.013–0.016 | ~1.7x |
-| random_forest | ~0.17–0.18 | ~20x |
+From `metrics/runtime.csv`. See `figures/runtime_by_model.png`.
 
-Full sweep (5 severities × 20 seeds × 2 arms): logistic regression ~0.9s,
-linear SVM ~1.5s, random forest ~17.2s. See `figures/runtime_by_model.png`.
+## 5. Does model choice change the conclusion?
 
-## 4. Does model choice change the conclusion? Yes — and for two different reasons.
+Yes.
 
-**Random forest reaches a conclusion logistic regression cannot.**
-Logistic regression's Δ_inf never has a CI excluding zero at any severity
-(matching `002-subject-wise-split/`'s original finding exactly — a useful
-cross-check that this run reproduces prior results). Random forest's Δ_inf
-is `detectably_nonzero` at ρ ≥ 0.5, with Δ_inf = 0.204 [0.113, 0.301]. **On
-the identical dataset, splits, and `D_ref`, random forest licenses a claim
-("leakage detectably inflates AUROC") that logistic regression's own
-results explicitly forbid** (methodology §6.6: a zero-containing interval
-is not evidence of no effect, but it is not evidence of an effect either —
-it is `undecided`).
+**The two linear models agree.** Logistic regression and linear SVM give
+Δ_inf between −0.0085 and 0.0069 at every ρ > 0, with every seed-level and
+subject-level 95% CI containing zero and every equivalence outcome
+`undecided`. The logistic-regression rows reproduce
+`002-subject-wise-split/` exactly. The linear SVM, which uses
+`CalibratedClassifierCV(LinearSVC, cv=3, sigmoid)` to obtain probabilities,
+tracks logistic regression closely at this cohort size; there is no sign
+instability.
 
-*Mechanism, verified directly*: at ρ ≥ 0.5, random forest's leaky-arm score
-R_leak and its D_ref score T_leak are **exactly 1.0 on every one of the 20
-seeds** — a 200-tree forest with only 4 features perfectly memorizes a
-training fold once any nontrivial subject-crossing leakage is present, and
-that memorization generalizes flawlessly to `D_ref` too (the model has
-learned to key on subject-identity-correlated feature combinations, not
-biology). Its *clean*-arm score stays noisy and imperfect (0.43–1.0 across
-seeds, never memorized) because no leakage is available to exploit. Δ_inf
-is therefore pinned at (1.0 − clean-arm mean) for every severity above the
-point where at least one subject-group is disturbed, explaining the
-identical 0.2041 point estimate repeated at ρ ∈ {0.5, 0.75, 1.0}. This is a
-textbook, mechanistically-explained ceiling effect, not noise.
+**Random forest shows large, detectable inflation.** Its Δ_inf is
+`detectably_nonzero` at every ρ > 0: 0.2093 [0.1710, 0.2522] at ρ = 0.25
+and between 0.2550 and 0.2568 at ρ ≥ 0.5, with subject-level intervals that
+also exclude zero. On the same dataset, splits, features and `D_ref`, a
+model that can memorize subjects is inflated by about 0.21 to 0.26 AUROC,
+while linear models barely move. This is a capacity effect: the Δ_inf
+estimates vary across severities and Δ_deg is small (−0.0171 to −0.0084),
+so Δ_inf is not pinned by a saturated `D_ref` score.
 
-**Linear SVM's results are not trustworthy as reported, and this itself
-needed to be diagnosed rather than published at face value.** At ρ = 0.5,
-linear SVM's Δ_inf is -0.484 [-0.871, -0.100] — `detectably_nonzero`, and in
-the *wrong direction* (leakage appearing to *degrade* rather than inflate
-performance, contradicting every directional prediction in methodology
-§10.3). Diagnosis, run directly against this repository's real OASIS
-records (not simulated): `CalibratedClassifierCV(LinearSVC, cv=3, sigmoid)`
-— the wrapper needed only because `models.pipeline.score_pipeline`'s AUROC
-path calls `predict_proba`, which plain `LinearSVC` lacks — collapses to a
-near-flat, occasionally rank-inverted probability output when each of its
-3 internal calibration folds holds only ~20 training records over 4
-features. On one concrete example (seed 0, severity 0.5, leaky arm): the
-*same* fitted `LinearSVC`'s raw `decision_function` ranks its test fold at
-AUROC = 0.909 (a sound, unremarkable score, in the same range logistic
-regression achieves), while the calibrated `predict_proba` derived from it
-scores AUROC = 0.195 on the identical predictions — because the calibrated
-probabilities span only 0.33–0.49 for the positive class and rank the test
-records almost backwards relative to the model's own decision boundary.
-**The wide, sign-flipping Δ_inf for linear SVM is very likely an artifact
-of sigmoid probability calibration breaking down at this sample size, not
-evidence that linear SVMs experience L3 leakage differently from logistic
-regression.** No fix was applied to the model wrapper for this report —
-`CalibratedClassifierCV` is a standard, defensible scikit-learn mechanism,
-and forcing it to look better here would hide a real, generalizable
-caveat: **any model family whose AUROC scoring depends on post-hoc
-probability calibration is unsafe to compare at this cohort size**, and
-that caveat did not exist in this project before this experiment.
+Random forest's Δ_deg is slightly negative (the leaky arm scores slightly
+higher on `D_ref` than the clean arm); its seed-level CI excludes zero at
+ρ = 0.5 and 1.0, but the equivalence outcome is `undecided` at every ρ > 0.
+Δ_tot is identical (0.2722) at ρ ≥ 0.5.
 
-**Runtime does not track leakage sensitivity.** Random forest is ~20x
-slower than logistic regression and shows the largest, most confident
-effect; linear SVM is only ~1.7x slower and shows the least trustworthy
-one. Cost and evidentiary value are unrelated here.
+**Runtime does not track leakage sensitivity in a simple way.** Random
+forest is about 20x slower than logistic regression and is the only model
+with detectable inflation; linear SVM is about 1.6x slower and behaves like
+logistic regression.
 
 ## Conclusion
 
-Detection is provably model-invariant (M2 never fits a model). Quantification
-is not: on the identical dataset, splits, and `D_ref`, model choice changes
-whether Δ_inf is decidable at all (logistic regression: never; random
-forest: yes, from ρ ≥ 0.5), and — for one family (linear SVM) — can produce
-a spurious, wrong-signed, statistically "significant" result traceable to a
-specific, identified implementation artifact (small-sample sigmoid
-calibration) rather than to the leakage mechanism under study. Any
-single-model quantification claim from this framework, including
-`002-subject-wise-split/`'s own logistic-regression-only result, should be
-read as conditional on model family, not as a property of the leakage type
-itself — exactly the caveat methodology §6.5 already anticipated by
-declaring model family a blocking factor, now backed by a concrete,
-diagnosed example of why that matters.
+Detection is model-invariant (the structural detector never fits a model).
+Quantification is not. On the same dataset, splits, and `D_ref`, the linear
+models show no detectable inflation at any severity, while random forest
+shows Δ_inf of about 0.21 to 0.26, `detectably_nonzero` at every ρ > 0. Any
+single-model quantification result from this framework, including the
+logistic-regression result in `002-subject-wise-split/`, should be read as
+conditional on model family, not as a property of the leakage type.

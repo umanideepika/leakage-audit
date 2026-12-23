@@ -1,31 +1,16 @@
-"""Fig. 10-12 — `003-yagis2021-reproduction`: accuracy comparison against
-Yagis et al. 2021's four reported cohorts; Δ_inf severity sweep on the
-slice-level task; example extracted slices.
+"""Figures 10-12: Yagis et al. 2021 reproduction (experiment 003).
 
-Reads only `outputs/003-yagis2021-reproduction/metrics/{accuracy_comparison,
-quantification}.csv` (Figs. 10-11) and the cached, already-extracted real
-MRI slice PNGs under `data/interim/oasis1/yagis2021_slices/` (Fig. 12,
-methods/appendix only — no new slice is extracted here). Yagis et al.'s own
-reported inflation figures are hardcoded constants sourced from the
-verified literature note, not re-derived.
+Reads `outputs/003-yagis2021-reproduction/metrics/` and the cached slice PNGs
+under `data/interim/oasis1/yagis2021_slices/`; nothing is re-run. The
+inflation figures reported by Yagis et al. are hardcoded constants.
 
-**Fig. 10 question answered:** does this reproduction's own measured
-accuracy inflation (leaky vs. clean split, real OASIS-1 MRI slices) agree
-in direction with Yagis et al.'s reported OASIS finding, and how does the
-magnitude compare given the necessary deviations (smaller cohort, simpler
-classifier — see `experiments/003-yagis2021-reproduction/README.md`)?
-**Where it belongs:** Results / External validity section, opening figure
-— this is the reproduction's headline comparison against the literature.
-
-**Fig. 11 question answered:** does LeakAudit's own Δ_inf estimator,
-applied to the same slice-level reproduction via severity injection,
-recover a comparable pattern to the raw accuracy-inflation figure in
-Fig. 10? **Where it belongs:** same section, directly after Fig. 10.
-
-**Fig. 12 (methods/appendix):** shows what the extracted slices this
-entire reproduction is built on actually look like — included so a reader
-can visually verify the slice-extraction procedure produced real,
-non-degenerate brain anatomy, not decoding noise.
+- Figure 10: measured accuracy inflation (slice-level vs. subject-level
+  split) next to the four cohorts Yagis et al. report. The cohort here is
+  smaller and the classifier simpler; see
+  `experiments/003-yagis2021-reproduction/README.md`.
+- Figure 11: Δ_inf against injected severity on the same slice-level task.
+- Figure 12: example extracted slices, to check that extraction produced
+  real brain anatomy.
 """
 
 from __future__ import annotations
@@ -37,8 +22,7 @@ from PIL import Image
 from leakaudit.reporting.style import ARM_COLORS, COLORS, apply_style, savefig
 from leakaudit.utils.paths import find_repo_root, resolve
 
-# Yagis et al. 2021, Scientific Reports 11:22624, Results (per
-# literature/notes/yagis-2021-brain-mri-leakage.md, verified).
+# Yagis et al. 2021, Scientific Reports 11:22624, Results section.
 YAGIS_REPORTED_INFLATION_PCT = {"OASIS": 30.0, "ADNI": 29.0, "PPMI": 48.0, "Versilia (local PD)": 55.0}
 
 
@@ -100,7 +84,7 @@ def generate_fig11(root) -> None:
     ax.axhline(0, color="black", linewidth=0.8, linestyle="--")
     ax.set_xlabel("Injected severity ρ")
     ax.set_ylabel("Δ_inf (AUROC), 95% BCa CI")
-    ax.set_title("003: Δ_inf vs. severity, slice-level task (necessary deviation:\nconstruct_arms injection, not Yagis's literal split — see README)")
+    ax.set_title("003: Δ_inf vs. severity, slice-level task (necessary deviation:\nconstruct_arms injection, not Yagis's literal split; see README)")
     fig.tight_layout()
     savefig(fig, 11, "yagis-delta-inf-severity-sweep")
     print(df[["severity", "delta_inf_point", "delta_inf_ci_low", "delta_inf_ci_high"]].to_string(index=False))

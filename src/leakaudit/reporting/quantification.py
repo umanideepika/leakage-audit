@@ -1,23 +1,13 @@
-"""Fig. 6 — Δ_inf / Δ_deg / Δ_tot vs. injected severity, `002-subject-wise-split`
-(OASIS-1, L3, logistic regression, clinical features). LeakAudit's primary
-quantification result, and the first result in the paper computed against
-`D_ref` with the full DiD estimator and BCa bootstrap — no figure existed
-for it before this milestone; only a Markdown table.
+"""Figure 6: Δ_inf, Δ_deg and Δ_tot against injected severity.
 
-Reads only `outputs/002-subject-wise-split/metrics/quantification.csv` —
-002's own already-verified, committed real-data run. No cell is re-run.
+Experiment `002-subject-wise-split` (OASIS-1, L3, logistic regression on
+clinical features), with BCa intervals against `D_ref`. Reads
+`outputs/002-subject-wise-split/metrics/quantification.csv`; nothing is
+re-run.
 
-**Question answered:** does deliberately allowing OASIS-1 subjects'
-records to cross the train/test boundary inflate reported AUROC relative
-to what the same model achieves on `D_ref` (Δ_inf), does it change the
-model actually fitted (Δ_deg), and does either effect grow with injected
-severity as methodology §6.4's dose-response prediction requires?
-
-**Where it belongs:** Results, opening figure of the main quantitative
-section — every other quantification figure in the paper (Fig. 7-9's
-multi-model sweep, Fig. 11's Yagis-reproduction sweep, Fig. 14's organic
-comparison) is a variation on or comparison against this one baseline
-model-family result, so it must appear first.
+Shows whether letting subjects cross the split inflates reported AUROC
+(Δ_inf), changes the fitted model (Δ_deg), and whether either grows with
+severity. The other quantification figures build on this baseline.
 """
 
 from __future__ import annotations

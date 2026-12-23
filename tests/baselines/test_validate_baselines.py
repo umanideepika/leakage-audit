@@ -29,10 +29,8 @@ def test_compare_detectors_produces_one_row_per_detector():
 
 
 def test_compare_detectors_gives_each_detector_identical_splits():
-    # Every detector in one comparison must see the SAME seeded splits, not
-    # independently-regenerated ones -- otherwise the comparison isn't
-    # apples-to-apples. Verified by recording exactly which splits each
-    # detector was called with and diffing them.
+    # Every detector in a comparison must see the same seeded splits. Record the splits
+    # each detector is called with and compare them.
     registry = _registry(n_groups=10, group_size=4)
     seen_splits = {"leakaudit": [], "spy": []}
 
@@ -73,10 +71,9 @@ def test_compare_detectors_reports_correct_rates_matching_run_detector_validatio
 
 
 def _content_duplicate_registry_with_exact_and_near_only_groups(n_near_only=38, n_exact=2, size=3):
-    # Two disjoint kinds of eligible group: "near-only" groups have no
-    # exact_cluster_id at all (the exact_duplicate_only baseline can never
-    # see them), and "exact" groups do. This is what lets a severity sweep
-    # separate the two detectors' real capability.
+    # Two kinds of eligible group: near-only groups have no exact_cluster_id, so
+    # exact_duplicate_only cannot see them; exact groups do have one. A severity sweep
+    # can then separate the two detectors.
     rows = []
     for g in range(n_near_only):
         for m in range(size):
@@ -118,10 +115,8 @@ def test_compare_detectors_at_severities_separates_detectors_that_tie_at_full_se
     assert full.loc["leakaudit", "detection_rate"] == 1.0
     assert full.loc["exact_only", "detection_rate"] == 1.0
 
-    # At low severity exactly one of the 40 eligible groups is violated per
-    # trial, drawn uniformly -- only a 2/40 chance it's one of the two
-    # exact-duplicate groups this baseline can see. The real detector
-    # catches a near-only violation just as reliably as an exact one, so it
-    # should still detect (almost) every trial while exact_only detects
-    # only a small fraction of them.
+    # At low severity one of the 40 eligible groups is violated per trial, chosen
+    # uniformly, so there is a 2/40 chance it is one of the two exact-duplicate groups
+    # this baseline can see. The structural detector catches near-only violations as
+    # well, so it should detect almost every trial while exact_only detects few.
     assert low.loc["exact_only", "detection_rate"] < low.loc["leakaudit", "detection_rate"]

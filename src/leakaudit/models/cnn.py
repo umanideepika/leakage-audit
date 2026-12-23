@@ -2,8 +2,8 @@
 scikit-learn wrappers in `classifier.py`: `fit(X, y)`, `predict(X)`,
 `predict_proba(X)` with columns aligned to `classes_`.
 
-Why a CNN at all: the papers reporting 95-99% accuracy on the Kaggle
-Alzheimer's benchmark use CNNs, and leakage helps a model that can memorise
+Published work reporting 95-99% accuracy on the Kaggle Alzheimer's
+benchmark uses CNNs, and leakage helps a model that can memorise
 a subject's slices far more than a low-capacity model on subject-level
 features (experiment 002 on the full OASIS-1 cohort found no detectable
 inflation for logistic regression). A leakage audit of that literature needs
@@ -23,7 +23,7 @@ accuracy, `patience` epochs without improvement).
 
 Determinism: torch, numpy and the data-loader order are seeded from `seed`.
 GPU kernels (MPS/CUDA) are not bit-for-bit deterministic, so repeated runs
-can differ in the last digits. This is reported, not hidden.
+can differ in the last digits.
 """
 
 from __future__ import annotations

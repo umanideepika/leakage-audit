@@ -1,10 +1,8 @@
-"""Validates the injection framework against methodology §6.4's mandatory
-self-test: "ρ = 0 ... must reproduce the clean arm within noise ... if the
-arms differ when nothing has been injected, the comparison is confounded."
-Reuses `leakaudit.audits.structural.audit_structural_split` directly rather
-than re-implementing a second notion of "did this leak" — the same function
-that detects leakage in M2 is what proves the injected splits actually carry
-the leakage they claim to.
+"""Dose-response validation of the injection harness.
+
+Each injected split is checked with `audits.structural.audit_structural_split`,
+the same detector used on real splits. At ρ = 0 both arms must come out
+clean; otherwise the clean/leaky comparison is confounded.
 """
 
 from __future__ import annotations
@@ -54,17 +52,16 @@ def run_dose_response_validation(
 
 
 def check_rho0_self_test(trials: pd.DataFrame) -> bool:
-    """True iff every trial at severity 0 (both arms) reports "clean" —
-    methodology §6.4's mandatory self-test. `leaky`-arm rows at severity 0
-    are the more direct instantiation of it: at ρ = 0 the leaky arm's split
-    procedure is identical to the clean arm's, so it must verdict identically.
+    """True iff every severity-0 trial (both arms) is verdicted "clean".
+
+    At ρ = 0 the leaky arm uses the same split procedure as the clean arm, so
+    any difference indicates a bug in the harness.
     """
     zero_severity = trials.loc[trials["severity"] == 0.0]
     return bool((zero_severity["verdict"] == "clean").all())
 
 
 def leaky_rate_by_severity(trials: pd.DataFrame) -> pd.Series:
-    """Fraction of leaky-arm trials verdicted "leaky", per severity level —
-    the empirical dose-response curve."""
+    """Fraction of leaky-arm trials verdicted "leaky" at each severity."""
     leaky_arm = trials.loc[trials["arm"] == "leaky"]
     return leaky_arm.groupby("severity")["verdict"].apply(lambda s: (s == "leaky").mean())

@@ -1,6 +1,6 @@
-# 011 — Results (2026-11-20)
+# 011: Results
 
-Source: `outputs/011-cnn-kaggle-full-corpus/metrics/{trials.csv,summary.csv,summary_subject_level.csv,mcnemar_heldout.csv,heldout_subjects.json}`; LaTeX: `tables/table16-cnn-kaggle-full-corpus.tex`. Log: `logs/011-cnn-kaggle-full-corpus/run.log` (restarted 2026-11-20 with per-trial resume; the stalled 2026-11-16 attempt is kept as `run_stalled_2026-11-16.log` / `predictions_stalled_2026-11-16`). 10 trainings (true labels only), ~14–16 min each on MPS.
+Source: `outputs/011-cnn-kaggle-full-corpus/metrics/{trials.csv,summary.csv,summary_subject_level.csv,mcnemar_heldout.csv,heldout_subjects.json}`; LaTeX: `tables/table16-cnn-kaggle-full-corpus.tex`. Log: `logs/011-cnn-kaggle-full-corpus/run.log`. 10 trainings (true labels only), ~14–16 min each on MPS.
 
 Working corpus: 25,735 images from 159 subjects. Held-out T: the same 41 subjects / 1,312 originals as 007 and 010 (majority-class accuracy 0.488).
 

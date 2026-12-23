@@ -1,10 +1,10 @@
-"""Tables and figures added for the TMLR manuscript (paper/tmlr/).
+"""Summary tables and figures for the identity, detector and CNN experiments.
 
-    python -m leakaudit.reporting.tmlr_artifacts
+    python -m leakaudit.reporting.summary_artifacts
 
 Reads only experiment outputs. The identity-recovery summaries live in
 `data/processed/` (git-ignored), so this module first snapshots them into
-`outputs/identity-recovery/metrics/` (tracked): every number in the paper
+`outputs/identity-recovery/metrics/` (tracked): every reported number
 then traces to a committed file.
 
 Writes:
@@ -17,6 +17,7 @@ Writes:
   figures/fig15-crosslink-examples.{pdf,png}
   figures/fig16-detector-dose-response.{pdf,png}
   figures/fig17-cnn-accuracy.{pdf,png}
+  figures/fig18-cnn-summary.{pdf,png}
 """
 
 from __future__ import annotations
@@ -326,7 +327,7 @@ def main() -> None:
     fig_detector_dose_response(root)
     fig_cnn_accuracy(root)
     fig_cnn_summary(root)
-    print("tmlr artifacts written")
+    print("summary artifacts written")
 
 
 if __name__ == "__main__":

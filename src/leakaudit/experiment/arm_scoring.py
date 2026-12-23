@@ -1,8 +1,6 @@
-"""Scores one arm's fitted pipeline against its own held-out test fold (R)
-and against D_ref (T) — methodology §6.3's four quantities, computed via
-*one* fit per arm by reusing `models.pipeline.fit_pipeline`/`score_pipeline`
-rather than fitting twice, which would risk a caller accidentally fitting on
-D_ref by mistake instead of only ever applying to it.
+"""Score one arm's fitted pipeline on its own held-out fold (R) and on the
+reference set D_ref (T), from a single fit. The reference set is only ever
+scored, never fitted on.
 """
 
 from __future__ import annotations
@@ -23,10 +21,11 @@ def score_arm(
     metric: str,
     positive_label=None,
 ) -> tuple:
-    """`arm_fold`: a Series indexed by record id, values "train"/"test"
-    (an `InjectedSplit.fold`, from `injection.arms.construct_arms`).
-    Returns (R, T): R is the score on the arm's own test fold; T is the
-    score of the *same* fitted pipeline on `d_ref_feature_table`.
+    """Fit on the arm's train fold and return (R, T).
+
+    `arm_fold` is a Series of "train"/"test" indexed by record id (an
+    `InjectedSplit.fold`). R is the score on the arm's test fold, T the score
+    of the same fitted pipeline on `d_ref_feature_table`.
     """
     train_ids = set(arm_fold.index[arm_fold == "train"])
     test_ids = set(arm_fold.index[arm_fold == "test"])
@@ -51,9 +50,8 @@ def score_arm_with_predictions(
     group_col: str,
     positive_label,
 ) -> tuple:
-    """Like `score_arm` (AUROC only), but also returns the per-record
-    predictions behind R and T, so intervals can resample subjects
-    (`evaluation.group_bootstrap`) rather than only seeds.
+    """Like `score_arm` (AUROC only), but also returns per-record predictions
+    so `evaluation.group_bootstrap` can resample subjects.
 
     Returns (R, T, predictions) where predictions has columns
     target ("R"/"T"), record_id, group_id, y_true, y_score.

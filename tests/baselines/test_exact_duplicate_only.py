@@ -21,10 +21,8 @@ def test_detects_a_leak_when_exact_duplicates_cross_the_split():
 
 
 def test_misses_a_near_duplicate_only_leak_the_real_detector_would_catch():
-    # u1/u2 share a near-duplicate group_id (LeakAudit's own detector would
-    # flag this) but have DIFFERENT exact_cluster_id values (not
-    # byte-identical) -- this baseline must be blind to it. That gap is the
-    # entire point of comparing against it.
+    # u1/u2 share a near-duplicate group_id (the structural audit would flag this) but
+    # have different exact_cluster_id values, so this baseline must miss it.
     registry = pd.DataFrame(
         {
             "image_uid": ["u1", "u2"],
@@ -37,7 +35,7 @@ def test_misses_a_near_duplicate_only_leak_the_real_detector_would_catch():
 
     result = audit_exact_duplicate_only(registry, split, "L2")
 
-    assert result.verdict == "clean"  # misses it -- unlike audit_structural_split, which would catch this
+    assert result.verdict == "clean"  # missed here; audit_structural_split would catch it
 
 
 def test_undecidable_for_l3():

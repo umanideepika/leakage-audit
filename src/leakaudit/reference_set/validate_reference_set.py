@@ -1,8 +1,7 @@
-"""Validation for the D_ref partition, reusing `leakaudit.data.validate`'s
-report pattern and `leakaudit.audits.structural.audit_structural_split`
-directly — the same detector that finds L3 leakage in M2 is what proves the
-reference set is genuinely subject-disjoint, rather than a second,
-independently-maintained notion of "disjoint" that could drift from it.
+"""Validation checks for the D_ref partition.
+
+Subject-disjointness is checked with the same L3 structural detector used
+on ordinary splits.
 """
 
 from __future__ import annotations
@@ -17,9 +16,8 @@ from leakaudit.reference_set.construction import ReferenceSetPartition
 def check_subject_disjointness(
     registry: pd.DataFrame, result: ReferenceSetPartition, report: ValidationReport
 ) -> None:
-    # audit_structural_split doesn't care what the two fold *labels* are --
-    # only whether each group's fold values are all identical -- so
-    # "working_set"/"d_ref" is checked exactly like "train"/"test" would be.
+    # The detector only checks that each group has one fold value, so the
+    # "working_set"/"d_ref" labels work the same as "train"/"test".
     verdict = audit_structural_split(registry, result.partition, "L3")
     if verdict.verdict == "clean":
         report.add(

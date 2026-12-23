@@ -1,82 +1,95 @@
-# 003 — Results
+# 003: Results
 
-Full numeric outputs: `outputs/003-yagis2021-reproduction/{metrics,tables,figures}/`.
-Dataset: 25 labeled OASIS-1 subjects (13 non-demented, 12 demented), split
-into 21 working-set subjects (168 slices) and 4 `D_ref` subjects (32 slices)
-by the already-committed M4a partition.
+Cohort: full OASIS-1 release (188 working-set, 47 reference-set labelled subjects).
+
+**Commit:** `d5a834c4e2fc18338e4ed0df982abc0cd9e3a452`
+**Config:** `configs/experiment/003-yagis2021-reproduction.yaml`
+**Full numeric outputs:** `outputs/003-yagis2021-reproduction/{metrics,tables,figures}/`
+
+The committed `D_ref` partition splits the labelled subjects into 188
+working-set subjects (1,504 slices) and 47 `D_ref` subjects (376 slices).
 
 ## 1. Reported performance vs. this reproduction
 
 | | Subject-level (clean) | Slice-level (leaky) | Inflation |
 |---|---|---|---|
-| Yagis et al. 2021, OASIS (200 subjects, VGG16/ResNet-18, raw slice pixels) | — | — | **+30%** |
-| This reproduction (25 subjects, logistic regression, 5 pixel statistics) | 0.5700 (SD 0.1739) | 0.6397 (SD 0.0943) | **+12.2%** |
+| Yagis et al. 2021, OASIS (200 subjects, VGG16/ResNet-18, raw slice pixels) | n/a | n/a | **+30%** |
+| This reproduction (235 subjects, logistic regression, 5 pixel statistics) | 0.5850 (SD 0.0441) | 0.6169 (SD 0.0221) | **+5.5%** |
 
-Same direction, smaller magnitude — consistent with the "necessary
-deviations" in `README.md` (an 8x smaller cohort and a far simpler
-classifier than Yagis et al. use). See `figures/accuracy_comparison.png`.
+Mean accuracy over 20 seeds. The leaky split scores higher on 15 of 20
+seeds. Same direction as Yagis et al., smaller magnitude. The cohorts are of
+similar size, so the gap is attributed to the much simpler classifier (see
+`README.md`, "Deviations"). See `figures/accuracy_comparison.png`.
 
-## 2. LeakAudit's detector output
+## 2. Detector output
 
 | Dataset | Type | Detection rate | False positive rate | n undecidable |
 |---|---|---|---|---|
 | oasis1-yagis2021-slices | L3 | **1.00** | **0.00** | 0 |
 
-Over the same 20 seeded (`random_split`, `grouped_split`) trials used for
-the accuracy comparison, LeakAudit's own structural detector (M2) correctly
-flags every slice-level split as leaky and every subject-level split as
-clean — a perfect result, and the same detector, unmodified, that produced
-this result on the acquisition-level task in `002-subject-wise-split/` and
+Over the same 20 seeded (`random_split`, `grouped_split`) trials used for the
+accuracy comparison, the structural detector flags every slice-level split
+as leaky and every subject-level split as clean. It is the same unmodified
+detector used on the acquisition-level task in `002-subject-wise-split/` and
 in the L2/L3 baseline comparison (`outputs/baseline-comparison/`).
 
-## 3. LeakAudit's Δ_inf and Δ_deg
+## 3. Δ_inf and Δ_deg
 
-| Severity ρ | Δ_inf (95% CI) | Δ_deg (95% CI) | Δ_tot (95% CI) |
+| Severity ρ | Δ_inf (95% CI, seeds) | Δ_inf (95% CI, subjects) | Equivalence (Δ_inf) |
 |---|---|---|---|
-| 0.00 | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] |
-| 0.25 | 0.0859 [-0.0229, 0.2081] *(undecided)* | -0.0107 [-0.0490, 0.0125] | 0.0966 [-0.0132, 0.2198] |
-| 0.50 | 0.1529 [0.0381, 0.2617] **(detectably nonzero)** | -0.0115 [-0.0435, 0.0128] | 0.1644 [0.0449, 0.2707] |
-| 0.75 | 0.1424 [0.0326, 0.2575] **(detectably nonzero)** | 0.0052 [-0.0356, 0.0347] | 0.1371 [0.0341, 0.2355] |
-| 1.00 | 0.1582 [0.0546, 0.2678] **(detectably nonzero)** | -0.0052 [-0.0482, 0.0276] | 0.1634 [0.0688, 0.2595] |
+| 0.00 | 0.0000 [0.0000, 0.0000] | [0.0000, 0.0000] | equivalent_to_zero |
+| 0.25 | 0.0106 [-0.0373, 0.0485] | [-0.0348, 0.0510] | undecided |
+| 0.50 | 0.0278 [-0.0060, 0.0598] | [-0.0074, 0.0633] | undecided |
+| 0.75 | 0.0403 [0.0078, 0.0687] | [0.0054, 0.0748] | **detectably_nonzero** |
+| 1.00 | 0.0305 [0.0005, 0.0626] | [-0.0040, 0.0688] | undecided |
 
-(SESOI = 0.01 AUROC throughout, methodology §6.6.) See
+| Severity ρ | Δ_deg (95% CI) | Δ_tot (95% CI) |
+|---|---|---|
+| 0.00 | 0.0000 [0.0000, 0.0000] | 0.0000 [0.0000, 0.0000] |
+| 0.25 | -0.0002 [-0.0072, 0.0074] | 0.0108 [-0.0364, 0.0508] |
+| 0.50 | 0.0019 [-0.0058, 0.0086] | 0.0260 [-0.0066, 0.0566] |
+| 0.75 | 0.0039 [-0.0059, 0.0126] | 0.0363 [0.0026, 0.0651] |
+| 1.00 | 0.0003 [-0.0081, 0.0094] | 0.0303 [-0.0005, 0.0594] |
+
+SESOI = 0.01 AUROC throughout. Equivalence uses the 90% interval against
+±SESOI (see `docs/methodology.md`). The subject-level interval resamples the
+235 labelled subjects (2,000 resamples). See
 `figures/delta_inf_severity_sweep.png`.
 
 - The ρ = 0 self-test passes exactly (every delta is 0.0000 with a
-  zero-width interval) — the harness is not confounded.
-- Unlike `002-subject-wise-split/` (Δ_inf ≈ 0.05, every CI at ρ > 0
-  containing zero, equivalence `undecided` throughout), **this task's
-  Δ_inf is detectably nonzero from ρ = 0.5 onward**: the 95% CI excludes
-  zero at ρ ∈ {0.5, 0.75, 1.0}. At ρ = 1.0, Δ_inf = 0.158 [0.055, 0.268].
-- Δ_deg stays indistinguishable from zero at every severity — this cohort
-  cannot resolve a real-world degradation effect at this sample size (the
-  same limitation `002-subject-wise-split/` already reported), so Δ_tot's
-  significance is driven entirely by Δ_inf.
+  zero-width interval), so the harness is not confounded.
+- Δ_inf rises from 0.0106 at ρ = 0.25 to 0.0403 at ρ = 0.75. At ρ = 0.75 it
+  is `detectably_nonzero`, and both the seed-level and subject-level 95%
+  CIs exclude zero. At ρ = 1.0 the seed-level 95% CI [0.0005, 0.0626] just
+  excludes zero, but the subject-level interval does not and the
+  equivalence outcome is `undecided`.
+- Δ_deg is `equivalent_to_zero` at ρ ∈ {0.25, 0.5, 1.0} and `undecided` at
+  ρ = 0.75. Δ_tot follows Δ_inf.
+- In `002-subject-wise-split/`, Δ_inf stays between −0.0085 and 0.0069 and
+  is `undecided` at every ρ > 0. Here it reaches about 0.03 to 0.04 and is
+  detectably nonzero at one severity.
 
 ## 4. Why this task resolves a signal 002 could not
 
 `002-subject-wise-split/` uses 4 clinical scalars (Age/eTIV/nWBV/ASF) that
-are identical for every one of a subject's acquisitions — leakage there can
-only help a model exploit coarse, low-dimensional redundancy. This
-reproduction's pixel features are computed per slice: two slices of the
-*same* subject, one in train and one in test, carry far more
-subject-specific, exploitable signal (anatomy, positioning, scan-specific
-intensity characteristics) for even a simple classifier to memorize than
-four repeated scalars can. That LeakAudit resolves a real, CI-supported
-Δ_inf here — on the same dataset, same subject population, same estimator,
-same detector — is itself informative: it shows the earlier `undecided`
-result was a property of *that* feature representation's information
-content at this sample size, not a ceiling on what LeakAudit's methodology
-can detect.
+are identical across a subject's acquisitions, so leakage there only exposes
+coarse, low-dimensional redundancy. Here the pixel features are computed per
+slice. Two slices of the *same* subject, one in train and one in test, carry
+more subject-specific signal (anatomy, positioning, scan-specific
+intensity) for a simple classifier to exploit than four repeated scalars.
+With the same dataset, subject population, estimator, and detector, the
+difference between 002 and 003 points to the information content of the
+feature representation, not to a limit of the method. The effect is still
+small for a linear model; experiment 004 shows a larger effect for a
+higher-capacity model.
 
 ## Conclusion
 
-Both LeakAudit's structural detector and its DiD-based Δ_inf estimator
-correctly identify and quantify the same slice-level subject leakage
-mechanism Yagis et al. 2021 report, on the same dataset (OASIS-1), in the
-same direction they report (leaky splitting inflates performance), at a
-smaller but real and statistically resolvable magnitude given this
-project's much smaller cohort and simpler classifier. The reproduction is
-faithful in mechanism (identical split logic to Yagis et al.'s description,
-reused unmodified from M2) and honest about where it departs (model
-complexity, sample size, metric) — see `README.md` for the itemized account.
+The structural detector and the DiD-based Δ_inf estimator both identify and
+quantify the slice-level subject leakage that Yagis et al. 2021 report, on
+the same dataset (OASIS-1) and in the same direction (leaky splitting
+inflates performance). The magnitude is much smaller (+5.5% vs. +30%
+accuracy; Δ_inf up to 0.0403 AUROC) and is resolved at one severity
+(ρ = 0.75). The split logic matches Yagis et al.'s description and reuses
+the existing split functions unmodified; the departures (model complexity,
+metric, slicing choices) are listed in `README.md`.

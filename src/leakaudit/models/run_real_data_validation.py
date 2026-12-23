@@ -1,23 +1,15 @@
-"""Real-data validation for M5: fits `StandardScaler` + `LogisticRegressionModel`
-via `fit_and_score` on both real datasets and writes the results, so the
-numbers reported for this milestone trace to a rerunnable script rather than
-an unrecorded manual step (the root README's own reproducibility principle).
+"""End-to-end check of the feature and model code on both real datasets.
 
     python -m leakaudit.models.run_real_data_validation
 
-OASIS-1: predicts CDR > 0 ("any dementia") from Age/eTIV/nWBV/ASF, over the
-235 clinical rows with a non-null CDR (methodology's real dataset-role
-constraints don't apply here -- this exercises feature/model correctness on
-real data, independent of the registry/D_ref/arms machinery, which a later
-milestone would wire in).
+Fits `StandardScaler` + `LogisticRegressionModel` with a plain random split
+(no registry, D_ref or arms involved).
 
-Kaggle: predicts the real 4-class label from crude whole-image pixel
-statistics (mean/std/quartiles) — honestly weak features, not claimed to
-have diagnostic validity; the point is to prove decode -> extract -> fit ->
-score works end to end on the real 44,000-image corpus, not to produce a
-clinically meaningful classifier.
-
-No side effects on import: everything below runs only from `main()`.
+- OASIS-1: CDR > 0 from Age/eTIV/nWBV/ASF, on the 235 clinical rows with a
+  non-null CDR.
+- Kaggle: the 4-class label from whole-image pixel statistics. These
+  features are weak; the point is to run decode, extract, fit and score over
+  the full 44,000-image corpus.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
     python -m leakaudit.identity.build_oasis_crosslink
 
-Reads the Kaggle M0 inventory, every OASIS-1 T88 masked volume under the
+Reads the Kaggle inventory, every OASIS-1 T88 masked volume under the
 OASIS raw_dir (all sessions present on disk), and the OASIS clinical xlsx.
 Writes to the Kaggle processed_dir:
 
@@ -14,8 +14,6 @@ Writes to the Kaggle processed_dir:
 Queries only the 176x208 Kaggle images by default (the size of the T88
 volumes); other sizes are augmented/resampled copies and are linked later
 through their content clusters, not by direct slice matching.
-
-No side effects on import: everything runs only from `main()`.
 """
 
 from __future__ import annotations
@@ -118,7 +116,7 @@ def _link_and_check(
 
 
 def run(root: Path, max_phash_distance: int, min_margin: int, all_sizes: bool = False) -> dict:
-    """Inventory mode: link the M0 Kaggle inventory's images."""
+    """Inventory mode: link the images in the Kaggle inventory."""
     kaggle_cfg = load_yaml(resolve("configs/data/kaggle_alzheimer_4class.yaml", root))
     kaggle_raw = resolve(kaggle_cfg["raw_dir"], root)
     kaggle_processed = resolve(kaggle_cfg["processed_dir"], root)

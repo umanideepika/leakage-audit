@@ -18,8 +18,7 @@ def _kaggle_inventory(rows):
 
 
 def test_build_oasis_identity_groups_by_subject_not_session():
-    # Four acquisitions of one subject's one session must land in one group —
-    # exactly the severity axis methodology §5 L3 describes.
+    # All four acquisitions of one session must land in one group (the L3 unit).
     inventory = _oasis_inventory(
         [
             ["u1", "digest1", "OAS1_0001"],
@@ -66,9 +65,8 @@ def test_build_kaggle_identity_prefers_near_dup_cluster():
 
 
 def test_build_kaggle_identity_falls_back_to_exact_cluster_when_near_is_null():
-    # Defensive path: this shouldn't occur on real data (verified empirically
-    # in validate_identity.py), but the coalescing must still behave sensibly
-    # if an exact cluster ever appeared without a near-duplicate cluster.
+    # Should not occur on real data (checked in validate_identity.py), but coalescing
+    # must still handle an exact cluster that has no near-duplicate cluster.
     inventory = _kaggle_inventory(
         [
             ["u1", "digest1", "exact-000001", None],
@@ -100,9 +98,8 @@ def test_build_kaggle_identity_handles_empty_input():
 
 
 def test_singleton_group_ids_never_collide_with_real_cluster_ids():
-    # image_uid values are uuid5 strings; cluster ids are "exact-NNNNNN" /
-    # "near-NNNNNN" — structurally disjoint formats, so a singleton's
-    # self-assigned group_id can never accidentally alias a real cluster.
+    # image_uid values are uuid5 strings and cluster ids are "exact-NNNNNN" /
+    # "near-NNNNNN", so a singleton's own group_id cannot collide with a cluster id.
     inventory = _kaggle_inventory(
         [
             ["11111111-1111-1111-1111-111111111111", "digest1", None, None],

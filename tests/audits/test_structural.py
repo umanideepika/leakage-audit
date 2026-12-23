@@ -74,9 +74,8 @@ def test_empty_registry_is_undecidable_not_vacuously_clean():
 
 
 def test_raises_on_null_group_id_rather_than_silently_dropping_the_record():
-    # pandas groupby() silently drops NaN keys -- without an explicit guard,
-    # a record with a null group_id could cross the split and never be
-    # flagged as a violation. This must fail loudly instead.
+    # pandas groupby() drops NaN keys, so a record with a null group_id could cross the
+    # split without being flagged. This must raise.
     registry = pd.DataFrame(
         {
             "image_uid": ["u1", "u2"],
@@ -91,9 +90,8 @@ def test_raises_on_null_group_id_rather_than_silently_dropping_the_record():
 
 
 def test_raises_on_heterogeneous_group_type_rather_than_trusting_row_zero():
-    # A registry mixing group_type values (e.g. two datasets' registries
-    # concatenated) must not have its verdict decided by whichever type
-    # happens to be in row 0.
+    # A registry with mixed group_type values (e.g. two datasets' registries
+    # concatenated) must not be judged by the type in row 0.
     registry = pd.DataFrame(
         {
             "image_uid": ["u1", "u2"],

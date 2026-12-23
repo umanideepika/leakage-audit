@@ -1,5 +1,5 @@
-# 013: 007 with a stronger training recipe, to test whether the low unseen-patient
-# accuracy (~0.52) is an artifact of the deliberately plain recipe.
+# 007 with a stronger training recipe, to test whether the low unseen-patient
+# accuracy (~0.52) is caused by the plain recipe.
 experiment_id: 013-cnn-strong-recipe
 dataset_name: kaggle_alzheimer_4class
 corpus: originals

@@ -1,7 +1,4 @@
-"""Publication-ready figures for the Yagis et al. 2021 reproduction. Agg
-backend throughout: these are generated headless from a CLI, never shown
-interactively.
-"""
+"""Figures for the Yagis et al. 2021 reproduction. Rendered headless (Agg)."""
 
 from __future__ import annotations
 
@@ -14,9 +11,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-# Yagis et al. 2021, Scientific Reports 11:22624 -- accuracy inflation
-# (slice-level vs. subject-level split), Results section, per
-# literature/notes/yagis-2021-brain-mri-leakage.md.
+# Yagis et al. 2021, Scientific Reports 11:22624: accuracy inflation
+# (slice-level vs. subject-level split), Results section.
 YAGIS_REPORTED_INFLATION_PCT = {
     "OASIS": 30.0,
     "ADNI": 29.0,

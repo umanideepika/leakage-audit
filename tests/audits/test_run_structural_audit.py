@@ -30,7 +30,7 @@ def test_load_registry_reads_m1_output(tmp_path):
 
 def test_load_registry_raises_a_clear_error_when_m1_output_is_missing(tmp_path):
     root = _fake_repo(tmp_path)
-    # deliberately do not write identity_registry.csv
+    # identity_registry.csv is not written
 
-    with pytest.raises(FileNotFoundError, match="run M1 first"):
+    with pytest.raises(FileNotFoundError, match="build the identity registry first"):
         _load_registry(root, "oasis1")

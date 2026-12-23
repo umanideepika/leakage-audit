@@ -1,31 +1,25 @@
-"""Shared vocabulary for the leakage types keyed to an M1 identity registry's
-`group_type`. Used by both `audits/structural.py` (detection) and
-`injection/` (construction) so the mapping and the registry-shape checks are
-defined once, not maintained as two independently-editable copies that could
-silently drift apart.
+"""Mapping from leakage type to the identity-registry `group_type` it needs.
+
+Shared by `audits/structural.py` (detection) and `injection/` (construction)
+so the mapping and the registry checks are defined in one place.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 
-# Which M1 group_type each leakage type requires. A mismatch -- e.g. asking
-# for L3 (subject) leakage against Kaggle's content-duplicate registry --
-# means there is nothing valid to detect or inject, which is what keeps
-# methodology §5/§8's frozen "Kaggle is undecidable for L3" finding true of
-# the code's behavior, not just of the prose.
+# A mismatch (for example, L3 subject leakage against Kaggle's
+# content-duplicate registry) means there is nothing valid to detect or
+# inject. This is why Kaggle is undecidable for L3.
 REQUIRED_GROUP_TYPE = {"L2": "content_duplicate", "L3": "subject"}
 
 
 def validate_group_id_present(registry: pd.DataFrame) -> None:
-    """Raises `ValueError` if any row has a null `group_id`. `groupby()`
-    silently drops null keys, which would let that record escape whatever
-    computation is being done over groups entirely -- never checked for a
-    split violation (detection), or always defaulting to one fold regardless
-    of the requested severity (injection). Either way, a silent wrong result
-    rather than a visible failure, so both `resolve_registry_group_type` and
-    `injection.severity_split.inject_severity_split` call this directly
-    rather than each carrying their own copy of the same check.
+    """Raise `ValueError` if any row has a null `group_id`.
+
+    `groupby()` silently drops null keys, so such records would skip the
+    violation check during detection or land in one fold regardless of
+    severity during injection.
     """
     if registry["group_id"].isna().any():
         n_missing = int(registry["group_id"].isna().sum())
@@ -33,15 +27,10 @@ def validate_group_id_present(registry: pd.DataFrame) -> None:
 
 
 def resolve_registry_group_type(registry: pd.DataFrame) -> str | None:
-    """The registry's single `group_type`, or `None` if `registry` is empty.
+    """Return the registry's single `group_type`, or `None` if it is empty.
 
-    Raises `ValueError` if the registry is non-empty but malformed: a null
-    `group_id` (see `validate_group_id_present`), or more than one distinct
-    `group_type` (trusting an arbitrary row would silently apply one
-    dataset's identity semantics to another dataset's records if a caller
-    ever merged registries). Both are always a caller error, never a
-    legitimate state -- there's no verdict that could correctly represent a
-    malformed registry, only a wrong one.
+    Raises `ValueError` on a null `group_id` or on more than one distinct
+    `group_type` (for example, after merging registries from two datasets).
     """
     if registry.empty:
         return None

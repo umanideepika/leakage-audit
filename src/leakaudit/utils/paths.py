@@ -1,5 +1,4 @@
-"""Repository-root resolution, so configs can name paths relative to the repo
-rather than any module hard-coding an absolute or `../../`-relative path."""
+"""Repository-root resolution, so configs can store repo-relative paths."""
 
 from __future__ import annotations
 

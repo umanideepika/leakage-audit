@@ -7,9 +7,8 @@ from leakaudit.models.classifier import LogisticRegressionModel
 
 
 def _separable_feature_table(ids, seed):
-    # Labels are interleaved (id i -> label i % 2), not concatenated by
-    # class, so any *positional* train/test split -- not just a shuffled
-    # one -- still sees both classes on both sides.
+    # Labels alternate (id i -> label i % 2), so any positional split, shuffled or not,
+    # has both classes on both sides.
     rng = np.random.default_rng(seed)
     n = len(ids)
     y = np.array([i % 2 for i in range(n)])
@@ -44,8 +43,8 @@ def test_score_arm_returns_r_and_t_from_one_fit():
 
 
 def test_score_arm_uses_the_same_fit_for_both_scores():
-    # Construct D_ref with a distribution shift relative to train, so R and T
-    # would differ under the SAME fit -- proving t isn't silently refit on D_ref.
+    # D_ref is shifted relative to train, so R and T differ under the same fit. This
+    # checks that the model is not refit on D_ref.
     train_test_ids = [f"tt{i}" for i in range(40)]
     feature_table = _separable_feature_table(train_test_ids, seed=0)
     fold = pd.Series(["train"] * 30 + ["test"] * 10, index=train_test_ids)
@@ -65,8 +64,7 @@ def test_score_arm_uses_the_same_fit_for_both_scores():
         positive_label=1,
     )
 
-    # D_ref's features are all identical (x=0) regardless of label -> the
-    # model has no signal there, so T must be near-chance even though R
-    # (on the genuinely separable test fold) is high.
+    # D_ref features are all 0 regardless of label, so T must be near chance while R (on
+    # the separable test fold) is high.
     assert r > 0.9
     assert 0.3 < t < 0.7

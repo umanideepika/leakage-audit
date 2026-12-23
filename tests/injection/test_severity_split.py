@@ -82,8 +82,8 @@ def test_mixed_registry_never_violates_a_singleton():
     registry = _mixed_registry()
     result = inject_severity_split(registry, severity=1.0, seed=0, test_fraction=0.2)
 
-    # singletons have exactly one member, so they can never appear on both
-    # sides -- this just confirms none of them was mishandled as "eligible".
+    # singletons have one member and can never be on both sides; check that none was
+    # treated as eligible.
     assert result.n_eligible_groups == 10
 
 
@@ -132,9 +132,8 @@ def test_raises_on_empty_registry():
 
 
 def test_raises_on_null_group_id_when_called_directly():
-    # inject_severity_split() is a public entry point in its own right, not
-    # only reachable through construct_arms()'s guard -- a null group_id
-    # must not be silently defaulted to "train" here either.
+    # inject_severity_split() is public, so a null group_id must not default to "train"
+    # here either, not only when called through construct_arms().
     registry = pd.DataFrame(
         {
             "image_uid": ["u1", "u2", "u3"],

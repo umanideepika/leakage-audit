@@ -1,27 +1,26 @@
-"""Experiment 006: how much patient (L3) leakage do the splits actually used
-on the Kaggle Alzheimer's benchmark contain, now that subject ids can be
-recovered (decisions 0003, 0004)?
+"""Experiment 006: patient (L3) leakage in the splits used on the Kaggle
+Alzheimer's benchmark, using subject ids recovered by cross-linking to
+OASIS-1 (decisions 0003, 0004).
 
-Two scopes:
-  all        the 44,000-image corpus (originals + augmented copies)
-  originals  the 6,400 176x208 originals, the setting of most papers that
-             use the base "Alzheimer's Dataset (4 class of Images)"
+Scopes:
+  all        the 44,000-image corpus (originals and augmented copies)
+  originals  the 6,400 176x208 originals, the setting of most published work
+             on the base "Alzheimer's Dataset (4 class of Images)"
 
-Two split families per scope, S seeds each:
-  random     record-level 80/20 split: the naive split published pipelines use
-  grouped    whole subjects assigned to one side: the clean control, which
-             must come out with zero violations by construction
+Split families, one per seed:
+  random     record-level 80/20 split, as published pipelines use
+  grouped    whole subjects on one side; a control that must show zero
+             violations
 
-Metrics per trial, besides the structural verdict:
-  test_leak_fraction           fraction of ALL test images whose group also
-                               has a train image. Unresolved images are
+Per-trial metrics besides the structural verdict:
+  test_leak_fraction           fraction of all test images whose group has a
+                               train image. Unresolved images count as
                                singletons, so this is a lower bound.
-  resolved_test_leak_fraction  the same among test images with a recovered
-                               subject
+  resolved_test_leak_fraction  the same, restricted to test images with a
+                               recovered subject
   subjects_in_both / n_subjects
 
-Pure functions plus one `run()` that reads processed inputs and writes
-outputs/006-kaggle-subject-leakage/.
+Writes outputs/006-kaggle-subject-leakage/.
 """
 
 from __future__ import annotations
@@ -40,8 +39,11 @@ from leakaudit.utils.paths import find_repo_root, resolve
 
 
 def leakage_severity(registry: pd.DataFrame, split: pd.Series, resolved: pd.Series) -> dict:
-    """`resolved`: bool Series indexed by image_uid, True where the group is
-    a recovered subject (not an unresolved singleton)."""
+    """Leak fractions and subject overlap for one split.
+
+    `resolved` is a bool Series indexed by image_uid, True where the group is
+    a recovered subject rather than an unresolved singleton.
+    """
     df = registry[["image_uid", "group_id"]].assign(
         fold=lambda d: d["image_uid"].map(split), resolved=lambda d: d["image_uid"].map(resolved)
     )
@@ -119,7 +121,7 @@ def run(root: Path, config_path: Path) -> pd.DataFrame:
 
     originals = set(inventory.loc[inventory["filename_kind"].isin(cfg["original_filename_kinds"]), "image_uid"])
     registry_orig = registry_all[registry_all["image_uid"].isin(originals)].copy()
-    # recompute group sizes within scope
+    # Group sizes change when restricted to originals.
     registry_orig["group_size"] = registry_orig.groupby("group_id")["image_uid"].transform("size")
     registry_orig["is_singleton"] = registry_orig["group_size"] == 1
 

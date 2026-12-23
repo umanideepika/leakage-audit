@@ -1,22 +1,16 @@
-"""CLI entry point: compares LeakAudit's own structural detector against
-trivial and heuristic baselines on both real datasets, reusing M0's
-inventories, M1's identity registries, M5's feature/model pipeline, and
-M6's OASIS-L3 feature table — none of it rebuilt.
+"""Compare the structural detector with trivial and heuristic baselines on
+both datasets.
 
     python -m leakaudit.baselines.run_baseline_comparison
 
-Kaggle/L2: LeakAudit's structural detector vs. always-clean, always-leaky,
-and an exact-duplicate-only heuristic (blind to the near-duplicate structure
-M0 measured at 8.07% of the corpus, `docs/decisions/0001`).
+Kaggle/L2: structural detector vs. always-clean, always-leaky, and an
+exact-duplicate-only heuristic, which cannot see the near-duplicates that
+make up 8.07% of the corpus (docs/decisions/0001).
 
-OASIS-1/L3: LeakAudit's structural detector vs. always-clean, always-leaky,
-and a score-threshold "anomaly" baseline (methodology §7.1) built on the
-same working-set/feature-table split M6's real experiment uses. The
-threshold (0.90 AUROC) is set above what M5's real-data run found for this
-exact clinical feature set on the full 235-row cohort (0.782) — a reasoned,
-documented choice, not an arbitrary round number.
-
-No side effects on import: everything below runs only from `main()`.
+OASIS-1/L3: structural detector vs. always-clean, always-leaky, and a score
+threshold ("anomaly") baseline on the same working set and features as the
+OASIS L3 experiment. The 0.90 AUROC threshold sits above the 0.782 AUROC
+this clinical feature set reaches on the full 235-row cohort.
 """
 
 from __future__ import annotations
@@ -42,17 +36,15 @@ from leakaudit.models.classifier import LogisticRegressionModel
 from leakaudit.utils.config import load_yaml
 from leakaudit.utils.paths import find_repo_root, resolve
 
-_SEEDS = list(range(20))  # methodology §6.6's 20-seeds-per-cell convention, matching M2/M3's own validation runs
+_SEEDS = list(range(20))  # 20 seeds per cell, as in the other validation runs
 _TEST_FRACTION = 0.2
 _ANOMALY_THRESHOLD = 0.90
-# At severity=1.0 (the random_split positive control), Kaggle's 44,000-record
-# corpus makes it near-certain that a random split crosses at least one of
-# the 462 exact-duplicate records by chance alone -- which would make
-# exact_duplicate_only look as strong as the real detector even though it is
-# blind to the other 1,386 near-duplicate-only clusters (3,549 records). The
-# gap only becomes visible near the finest end of the sweep: 1/1386 violates
-# exactly one of Kaggle's 1,386 near-duplicate groups per trial (only 195 of
-# which contain an internal exact-duplicate pair at all).
+# At severity 1.0 (a fully random split) of the 44,000-record corpus, a split
+# almost surely separates at least one of the 462 exact-duplicate records, so
+# exact_duplicate_only looks as good as the structural detector even though it
+# misses the 1,386 near-duplicate clusters (3,549 records). The difference
+# shows at low severity: 1/1386 breaks exactly one near-duplicate group per
+# trial, and only 195 of those groups contain an exact-duplicate pair.
 _KAGGLE_SEVERITIES = [1 / 1386, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]
 
 
@@ -122,10 +114,8 @@ def main() -> None:
     combined = pd.concat([oasis_result, kaggle_result], ignore_index=True)
     print(combined.to_string(index=False))
 
-    # The two fixed endpoints above tie leakaudit_structural and
-    # exact_duplicate_only on Kaggle/L2 (see module docstring) -- sweep
-    # severity to find out whether that is a real tie or an artifact of how
-    # blunt a fully-random split is on a 44,000-record corpus.
+    # The structural and exact-duplicate detectors tie on Kaggle/L2 at the
+    # fixed endpoints; a severity sweep shows whether the tie is real.
     severity_detectors = {
         "leakaudit_structural": kaggle_detectors["leakaudit_structural"],
         "exact_duplicate_only": kaggle_detectors["exact_duplicate_only"],

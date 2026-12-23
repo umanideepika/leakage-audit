@@ -1,4 +1,4 @@
-"""CLI: fuzzy perceptual-hash clustering over an M0 Kaggle inventory.
+"""CLI: fuzzy perceptual-hash clustering over the Kaggle inventory.
 
     python -m leakaudit.identity.build_fuzzy_clusters --dataset kaggle_alzheimer_4class --workers 4
 
@@ -13,8 +13,6 @@ Writes to the dataset's processed_dir:
 
 Does not modify `identity_registry.csv`: fusing fuzzy clusters into the
 registry is a separate, validated step.
-
-No side effects on import: everything runs only from `main()`.
 """
 
 from __future__ import annotations

@@ -1,7 +1,6 @@
 """Cross-corpus re-linking: recover OASIS-1 subject ids for Kaggle images.
 
-Finding that motivates this module: the Kaggle corpus's 176x208 "original"
-images have the exact in-plane size of OASIS-1's atlas-registered,
+The Kaggle corpus's 176x208 "original" images have the exact in-plane size of OASIS-1's atlas-registered,
 brain-masked, gain-field-corrected volumes
 (`PROCESSED/MPRAGE/T88_111/*_t88_masked_gfc.img`, 176x208x176). An
 exploratory probe on OASIS-1 disc 1 found that a Kaggle original either

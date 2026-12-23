@@ -1,9 +1,7 @@
-"""Shared booktabs LaTeX table writer, per `paper/README.md` rule 2:
-"Results enter the manuscript through generated tables in
-`outputs/*/tables/`." Every table-generating function in this package
-calls `write_booktabs_table()` rather than hand-formatting `\\begin{tabular}`
-blocks itself, so every table in the paper shares one visual style
-(booktabs rules, no vertical rules, consistent caption/label placement).
+"""Shared booktabs LaTeX table writer.
+
+All result tables under `outputs/*/tables/` go through
+`write_booktabs_table()` so they share one style.
 """
 
 from __future__ import annotations
@@ -14,14 +12,10 @@ import pandas as pd
 
 
 def escape_text(value) -> str:
-    """Escapes a plain-text cell for LaTeX. Call this explicitly on any
-    cell that is raw, unformatted text (e.g. a detector or dataset name
-    lifted straight from a CSV column, which may contain `_`) -- never on
-    a cell a table-generating function already hand-formatted as LaTeX
-    (e.g. `"$\\Delta_\\mathrm{inf}$"` or `"1.5\\%"`), which
-    `write_booktabs_table` does not touch and this function would corrupt
-    (escaping the `_` inside `\\mathrm{...}` breaks the subscript; escaping
-    an already-escaped `\\%` double-escapes it).
+    """Escape a raw-text cell (such as a dataset name containing `_`) for LaTeX.
+
+    Do not call it on cells already formatted as LaTeX, such as
+    `"$\\Delta_\\mathrm{inf}$"` or `"1.5\\%"`; it would break them.
     """
     text = str(value)
     return text.replace("_", r"\_").replace("%", r"\%").replace("±", r"$\pm$")
@@ -35,15 +29,10 @@ def write_booktabs_table(
     column_format: str | None = None,
     note: str | None = None,
 ) -> None:
-    """Writes a self-contained `table` environment (booktabs style: top
-    rule, header rule, bottom rule, no vertical rules) to `path`.
+    """Write a booktabs `table` environment to `path`.
 
-    Does **not** escape cell contents: callers in this package deliberately
-    hand-format most cells as LaTeX math (`$\\Delta_\\mathrm{inf}$`,
-    pre-escaped percentages) before building `df`, and a blanket escape
-    pass here would corrupt those. Any cell that is genuine raw text (not
-    already valid LaTeX) must be passed through `escape_text()` by the
-    caller before it reaches this function.
+    Cell contents are not escaped, because most cells are pre-formatted LaTeX.
+    Callers must pass raw-text cells through `escape_text()` first.
     """
     n_cols = len(df.columns)
     col_format = column_format or ("l" + "r" * (n_cols - 1))

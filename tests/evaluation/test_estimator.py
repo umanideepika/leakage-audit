@@ -30,9 +30,8 @@ def test_delta_deg_matches_t_clean_minus_t_leak():
 
 
 def test_delta_tot_equals_r_leak_minus_r_clean_exactly():
-    # Methodology §6.3's own diagnostic: Δ_tot = Δ_inf − Δ_deg = R_leak − R_clean.
-    # This must hold to floating-point precision as a direct check on the
-    # whole estimator, not just on each formula in isolation.
+    # Identity check on the whole estimator: Δ_tot = Δ_inf − Δ_deg = R_leak − R_clean
+    # must hold to floating-point precision.
     rng = np.random.default_rng(0)
     r_leak = rng.normal(0.9, 0.05, size=20)
     r_clean = rng.normal(0.8, 0.05, size=20)
@@ -46,8 +45,8 @@ def test_delta_tot_equals_r_leak_minus_r_clean_exactly():
 
 
 def test_zero_everywhere_when_arms_are_identical():
-    # The rho=0 self-test at the estimator level: if leak and clean arms are
-    # literally the same scores, every delta must be exactly zero.
+    # rho=0 self-test: if the leak and clean arms have identical scores, every delta is
+    # exactly zero.
     scores = np.array([0.85, 0.86, 0.84])
     deltas = compute_deltas(r_leak=scores, r_clean=scores, t_leak=scores, t_clean=scores)
 
@@ -80,9 +79,8 @@ def test_standardized_inflation_matches_hand_computed_value():
 
 
 def test_standardized_inflation_grows_large_as_t_leak_approaches_one():
-    # Documents the known instability rather than hiding it: the frozen
-    # methodology defines this formula as-is, and this implementation must
-    # not silently clip or smooth over what it does as t_leak -> 1.
+    # Documents a known instability: the formula is used as defined and is not clipped
+    # or smoothed as t_leak -> 1.
     delta_inf = np.array([0.05])
     near_one = standardized_inflation(delta_inf, np.array([0.999]))
     mid = standardized_inflation(delta_inf, np.array([0.5]))

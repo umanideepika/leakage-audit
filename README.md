@@ -53,25 +53,23 @@ the run), `run.sh` (the literal command) and `RESULTS.md`.
 Design decisions and their rationale are recorded in `docs/decisions/`; the
 audit methodology is in `docs/methodology.md`.
 
-## Manuscript
+## Reproducing the results
 
-A manuscript is in preparation for TMLR (`paper/tmlr/`). `make -C paper/tmlr`
-regenerates every table, figure and number from `outputs/`, then compiles the
-PDF. No result in the paper is typed by hand.
+`make` regenerates every table and figure from the tracked metrics in
+`outputs/`. Each experiment can be rerun from its `run.sh`.
 
 ## Repository layout
 
 | Path | Purpose |
 |------|---------|
 | `docs/` | Project documentation: design notes, methodology, protocols, decisions |
-| `literature/` | Literature review — PDFs, structured notes, and the survey table |
+| `literature/` | Literature review: structured notes and the survey table |
 | `data/` | Datasets, split by processing stage (`raw` → `interim` → `processed`) |
 | `experiments/` | One directory per experiment: config, run script, and results pointer |
-| `src/leakaudit/` | Installable source package — all reusable logic lives here |
+| `src/leakaudit/` | Installable source package with all reusable logic |
 | `configs/` | Declarative configuration files (data, model, experiment, sweeps) |
 | `outputs/` | Generated results: metrics, trained models, predictions, tables |
 | `figures/` | Publication-ready figures rendered from `outputs/` |
-| `paper/` | Manuscript sources: sections, bibliography, camera-ready figures |
 | `logs/` | Run logs, stdout captures, tracker exports |
 | `tests/` | Automated tests for `src/leakaudit/` |
 
@@ -80,7 +78,7 @@ there and what must never be committed.
 
 ## Core principles
 
-1. **Reproducibility.** Every number in the paper traces back to a config file,
+1. **Reproducibility.** Every reported number traces back to a config file,
    a commit hash, and a seed. Nothing is produced by an unrecorded manual step.
 2. **Separation of code and configuration.** Source code in `src/` never hard-codes
    paths, hyperparameters, or dataset names; those live in `configs/`.
@@ -98,8 +96,8 @@ pip install -e ".[dev,cnn]"   # exact versions: requirements-lock.txt
 
 # run a single experiment (see experiments/<id>/run.sh for the exact command)
 bash experiments/002-subject-wise-split/run.sh
-# build the paper (regenerates every table, figure and number first)
-make -C paper/tmlr
+# regenerate all tables and figures
+make
 
 # run the test suite
 pytest   # 400 tests
@@ -110,4 +108,4 @@ the sources (OASIS-1, the Kaggle mirrors) and where to place them.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE).

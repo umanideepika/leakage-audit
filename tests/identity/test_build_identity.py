@@ -91,18 +91,16 @@ def test_summary_table_merges_across_both_datasets_without_clobbering(tmp_path):
 
 def test_build_kaggle_raises_a_clear_error_when_m0_output_is_missing(tmp_path):
     root = _fake_repo(tmp_path)
-    # deliberately do not write inventory.csv
+    # inventory.csv is not written
 
-    with pytest.raises(FileNotFoundError, match="run M0 first"):
+    with pytest.raises(FileNotFoundError, match="build the data inventory first"):
         build_kaggle(root)
 
 
 def test_build_kaggle_reports_failure_on_a_cross_class_group(tmp_path):
-    # build_kaggle() returns the report without raising -- same contract as
-    # build_inventory.py's build_*: main() prints the full report before
-    # raising, so a real failure isn't hidden behind a bare traceback. The
-    # report itself must reflect the failure, and raise_if_failed() must
-    # actually raise when called.
+    # build_kaggle() returns the report instead of raising, so main() can print the full
+    # report before raising. The report must show the failure and raise_if_failed() must
+    # raise.
     root = _fake_repo(tmp_path)
     processed_dir = root / "data" / "processed" / "kaggle_alzheimer_4class"
     processed_dir.mkdir(parents=True)

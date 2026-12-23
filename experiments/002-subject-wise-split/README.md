@@ -1,52 +1,55 @@
-# 002 — Subject-wise split (L3 group leakage)
+# 002: Subject-wise split (L3 group leakage)
+
+Cohort: full OASIS-1 release (188 working-set, 47 reference-set labelled subjects).
 
 ## Hypothesis
 
-Per the frozen methodology's directional predictions (§10.3): `Δ_inf > SESOI`
-for L3 — deliberately allowing a subject's records to cross the train/test
-boundary inflates the reported AUROC relative to what the same model
-actually achieves on `D_ref`. We expect this inflation to grow with the
-injected severity ρ (methodology §6.4's dose-response), and to vanish at
-ρ = 0 (§6.4's mandatory self-test).
+From the directional predictions in `docs/methodology.md`: `Δ_inf > SESOI`
+for L3. Letting a subject's records cross the train/test boundary inflates
+the reported AUROC relative to what the same model achieves on `D_ref`. We
+expect the inflation to grow with the injected severity ρ (dose-response)
+and to vanish at ρ = 0 (the required self-test).
 
-This could be wrong: on OASIS-1's small labeled, imaging-linked cohort (21
-working-set subjects, 4 in `D_ref`), the true effect could be too small to
-distinguish from sampling noise at this sample size, in which case the
-honest result is `undecided`, not a confirmed null.
+This could be wrong. The features are four subject-level clinical scalars,
+and a linear model may have little subject-specific signal to exploit. In
+that case the effect could be too small to separate from sampling noise,
+and the correct result is `undecided`, not a confirmed null.
 
 ## Protocol
 
-- **Dataset:** OASIS-1, restricted to the 25 subjects with both imaging (M1's
-  identity registry) and a non-null CDR label (M0's clinical metadata) — see
-  `src/leakaudit/experiment/oasis_l3_data.py` for the exact join and its
-  sample-size caveats.
+- **Dataset:** OASIS-1, restricted to subjects with both imaging (in the
+  identity registry) and a non-null CDR label (in the clinical metadata):
+  188 working-set and 47 `D_ref` subjects. See
+  `src/leakaudit/experiment/oasis_l3_data.py` for the exact join.
 - **Task:** binary classification, "any dementia" (CDR > 0) vs. none, from
-  `Age`/`eTIV`/`nWBV`/`ASF`, matching the framing validated in M5.
-- **Reference set:** the already-committed M4a `D_ref` partition
+  `Age`/`eTIV`/`nWBV`/`ASF`, the same framing as the logistic-regression
+  baseline.
+- **Reference set:** the committed `D_ref` partition
   (`data/processed/splits/oasis1/d_ref_partition.csv`), restricted to the
-  labeled subjects, never reconstructed for this experiment.
-- **Leakage type:** L3 (group leakage) — the only type with a dataset able to
-  host `D_ref` under this methodology (§6.1, §6.5); L2 is refused with a
-  clear error if ever requested here.
-- **Severity sweep:** ρ ∈ {0.0, 0.25, 0.5, 0.75, 1.0} (methodology §6.4: "at
-  least five levels ... including ρ = 0").
-- **Seeds:** 20 per severity (methodology §6.6), paired between the clean and
-  leaky arm within each seed.
-- **Model:** logistic regression (M5), features standardized on the training
+  labelled subjects. It is never reconstructed for this experiment.
+- **Leakage type:** L3 (group leakage), the only type with a dataset that
+  can host `D_ref` under this methodology. A request for L2 fails with an
+  error.
+- **Severity sweep:** ρ ∈ {0.0, 0.25, 0.5, 0.75, 1.0} (at least five levels,
+  including ρ = 0).
+- **Seeds:** 20 per severity, paired between the clean and leaky arm within
+  each seed.
+- **Model:** logistic regression, features standardized on the training
   fold only.
-- **Metric:** AUROC (methodology §6.7, primary for binary classification).
-- **Uncertainty:** BCa 95% bootstrap intervals; equivalence tested against
-  SESOI = 0.01 AUROC (methodology §6.6).
+- **Metric:** AUROC, the primary metric for binary classification.
+- **Uncertainty:** BCa 95% bootstrap intervals over seeds, plus a
+  subject-level (group) bootstrap interval; equivalence tested against
+  SESOI = 0.01 AUROC. See `docs/methodology.md`.
 - **Config:** `configs/experiment/002-subject-wise-split.yaml`.
 
 ## Controls
 
-Held fixed across severities and seeds: the dataset, the labeled-subject
+Held fixed across severities and seeds: the dataset, the labelled-subject
 restriction, the feature set, the model family and its hyperparameters, the
-metric, `test_fraction` (0.2), and `D_ref` itself. Only the injected severity
-ρ and the trial seed vary. Within a seed, the clean arm is always ρ = 0,
-constructed by the same call and seed as the leaky arm — methodology §6.2's
-"the split procedure is the single thing that differs."
+metric, `test_fraction` (0.2), and `D_ref`. Only the injected severity ρ and
+the trial seed vary. Within a seed, the clean arm is always ρ = 0, built by
+the same call and seed as the leaky arm, so the split procedure is the only
+thing that differs.
 
 ## Status
 
@@ -55,13 +58,11 @@ complete
 ## Conclusion
 
 The ρ = 0 self-test passed exactly (every delta = 0.0000, zero-width
-interval) — the harness is not confounded. `Δ_inf` rises from ~0.00 at ρ = 0
-to ~0.05 by ρ = 0.5 and holds there through ρ = 1.0, a real and plausible
-direction (more subject-crossing produces more inflation), but **every 95%
-CI at ρ > 0 contains zero, and the equivalence test reports `undecided` at
-every non-zero severity** — the working set is too small (21 subjects, ~4 per
-test fold) to distinguish this ~0.05 point estimate from noise at the frozen
-SESOI. This experiment supports the *direction* of the hypothesis and
-demonstrates the full pipeline is not confounded; it does not support a
-confirmed, decision-relevant inflation claim at this sample size. See
-`RESULTS.md` and `outputs/002-subject-wise-split/`.
+interval), so the harness is not confounded. At ρ > 0, `Δ_inf` stays close
+to zero (−0.0085 to 0.0069) with no trend in ρ. Every 95% CI, seed-level
+and subject-level, contains zero, and the equivalence test reports
+`undecided` at every non-zero severity: the intervals are too wide (about
+±0.03 to ±0.05) to rule out an effect of 0.01 AUROC. With 188 working-set
+subjects, logistic regression on subject-level clinical features shows no
+detectable inflation. Experiment 004 shows that a higher-capacity model on
+the same data does. See `RESULTS.md` and `outputs/002-subject-wise-split/`.

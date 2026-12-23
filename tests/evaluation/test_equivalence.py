@@ -15,9 +15,8 @@ def test_tight_interval_within_sesoi_is_equivalent_to_zero():
 
 
 def test_precisely_measured_tiny_nonzero_effect_is_still_equivalent_to_zero():
-    # The point of testing equivalence rather than significance: a CI that
-    # excludes zero but sits entirely within +/-SESOI is still negligible
-    # for decision purposes.
+    # Equivalence rather than significance: a CI that excludes zero but lies within
+    # +/-SESOI is still negligible.
     rng = np.random.default_rng(0)
     values = rng.normal(0.003, 0.0002, size=20)  # excludes zero, still << SESOI
 
@@ -47,8 +46,8 @@ def test_clear_large_negative_effect_is_detectably_nonzero():
 
 def test_imprecise_interval_straddling_the_sesoi_boundary_is_undecided():
     rng = np.random.default_rng(0)
-    # wide noise around a value near the SESOI boundary -- neither fully
-    # inside nor fully outside +/-SESOI
+    # wide noise near the SESOI boundary: neither fully inside nor fully outside
+    # +/-SESOI
     values = rng.normal(0.01, 0.03, size=20)
 
     result = evaluate_equivalence(values, sesoi=SESOI_AUROC, seed=0)

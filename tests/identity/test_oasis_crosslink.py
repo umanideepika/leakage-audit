@@ -33,8 +33,7 @@ def _volume(seed: int) -> np.ndarray:
 
 
 def _kaggle_like(vol: np.ndarray, z: int, quality: int = 85) -> Image.Image:
-    """What the Kaggle export plausibly did: render the slice, rescale
-    intensity, JPEG-encode."""
+    """Mimic the Kaggle export: render the slice, rescale intensity, JPEG-encode."""
     img = slice_to_image(vol[:, :, z])
     arr = np.clip(np.asarray(img, dtype=float) * 0.9 + 8, 0, 255).astype(np.uint8)
     buf = io.BytesIO()
@@ -124,8 +123,8 @@ def test_pixel_correlation_high_for_match_low_for_other(volumes):
     vol = volumes["OAS1_0003"]
     img = _kaggle_like(vol, 15)
     assert pixel_correlation(img, vol[:, :, 15]) > 0.98
-    # In-mask only: the shared atlas-space brain mask alone gave ~0.92 here
-    # before the correlation was restricted to in-brain voxels.
+    # Correlation is restricted to in-brain voxels. Over the full shared atlas-space
+    # mask, the brain shape alone gave ~0.92 here.
     assert pixel_correlation(img, volumes["OAS1_0001"][:, :, 15]) < 0.5
     assert np.isnan(pixel_correlation(img, np.zeros((5, 5))))
 

@@ -1,8 +1,4 @@
-"""Renders a Markdown results table from a severity sweep of
-`CellRunResult`s — the "publication-ready" table this experiment produces,
-matching `outputs/README.md`'s convention that `tables/` holds "rendered ...
-tables for the manuscript".
-"""
+"""Render a Markdown results table from a severity sweep of `CellRunResult`s."""
 
 from __future__ import annotations
 

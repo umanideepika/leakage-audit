@@ -1,27 +1,17 @@
-"""Extracts a fixed number of 2D slices from each subject's 3D MRI volume
-and writes them as 8-bit grayscale PNGs, so they can be fed to M5's own
-`features.image_features.extract_pixel_features` (a Kaggle-built, file-path
-based function) unmodified rather than duplicating its pixel-statistic logic
-for an in-memory array.
+"""Extract fixed 2D slices from each subject's 3D MRI volume as 8-bit PNGs.
 
-**Slicing axis.** OASIS-1's raw acquisitions are (256, 256, 128) volumes with
-voxel size (1, 1, 1.25) mm (`analyze_format.py`). Slicing along the
-128-element axis (fixing that index, varying the other two) produces
-sagittal cross-sections — confirmed visually during development (see the
-reproduction's README) to show clear, non-degenerate brain anatomy, not
-scrambled data. Nothing in Yagis et al. 2021 specifies which anatomical
-plane they sliced along; sagittal was chosen because it is the axis this
-volume's shorter, coarser dimension (1.25 mm spacing vs. 1 mm in-plane)
-naturally indexes, keeping each extracted slice a native, non-interpolated
-plane of the acquired volume.
+Writing PNGs lets the slices go through
+`features.image_features.extract_pixel_features`, which takes file paths.
 
-**Slice range and count.** A fixed, evenly-spaced set of `N_SLICES`
-positions within `SLICE_RANGE` (chosen by inspecting per-slice mean
-intensity to exclude near-empty background at both extremes — see the
-reproduction's README for the profile) is used for every subject, keeping
-subject-to-subject slice *count* identical (methodology-relevant: an
-unbalanced slice count per group would confound the severity of the L3
-group-crossing injection with sheer group-size variation).
+Slicing axis: OASIS-1 raw acquisitions are (256, 256, 128) volumes with
+voxel size (1, 1, 1.25) mm. Slicing along the 128-voxel axis gives sagittal
+sections that are native planes of the acquisition (no interpolation). Yagis
+et al. 2021 do not state which plane they used.
+
+Slice range: `N_SLICES` evenly spaced positions within `SLICE_RANGE`, which
+was chosen from the per-slice mean intensity profile to skip empty
+background. Every subject gets the same number of slices, so group size does
+not vary and cannot confound L3 injection severity.
 """
 
 from __future__ import annotations
@@ -33,9 +23,9 @@ from PIL import Image
 
 from leakaudit.reproductions.yagis2021.analyze_format import AnalyzeVolume
 
-SLICE_RANGE = (32, 96)  # empirically confirmed to contain brain tissue, not background, at both ends
+SLICE_RANGE = (32, 96)  # both ends contain brain tissue
 N_SLICES = 8
-_INTENSITY_CLIP_PERCENTILES = (1.0, 99.0)  # robust to a handful of extreme voxels, unlike a bare min/max stretch
+_INTENSITY_CLIP_PERCENTILES = (1.0, 99.0)  # ignores a few extreme voxels
 
 
 def slice_indices(depth: int = SLICE_RANGE[1], slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> list[int]:
@@ -56,10 +46,10 @@ def _normalize_to_uint8(slice_2d: np.ndarray) -> np.ndarray:
 
 def extract_and_write_slices(volume: AnalyzeVolume, out_dir: Path, stem: str,
                              slice_range: tuple = SLICE_RANGE, n_slices: int = N_SLICES) -> list[dict]:
-    """Writes one PNG per slice index to `out_dir / f"{stem}_slice{idx}.png"`.
-    Returns a list of `{"slice_index": int, "path": Path}` in the order
-    written. Idempotent: re-running overwrites the same filenames rather
-    than accumulating duplicates.
+    """Write one PNG per slice to `out_dir / f"{stem}_slice{idx:03d}.png"`.
+
+    Returns `[{"slice_index": int, "path": Path}, ...]` in write order.
+    Re-running overwrites the same files.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     depth = volume.data.shape[2]

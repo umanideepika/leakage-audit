@@ -1,16 +1,11 @@
-"""CLI entry point for M6: runs the full quantification pipeline for one
-experiment config, reusing M0-M5 throughout, writing publication-ready
-results to `outputs/<experiment-id>/` per that directory's established
-convention (`outputs/README.md`).
+"""Run the quantification pipeline for one experiment config and write
+results to `outputs/<experiment-id>/`.
 
     python -m leakaudit.experiment.run_experiment --config configs/experiment/002-subject-wise-split.yaml
 
-Currently supports only `dataset_name: oasis1`, `leakage_type: L3` — the one
-leakage type with a dataset able to host a reference set (methodology
-§6.1, §6.5); see `cell_runner.py`'s module docstring for why L2 is refused
-rather than silently attempted.
-
-No side effects on import: everything below runs only from `main()`.
+Only `dataset_name: oasis1` with `leakage_type: L3` is supported, since L3 on
+OASIS-1 is the only setting with a held-out reference set (see
+`cell_runner.py`).
 """
 
 from __future__ import annotations
@@ -52,10 +47,9 @@ def _write_csv(df: pd.DataFrame, path: Path) -> None:
 
 
 def _add_group_bootstrap_columns(row: pd.DataFrame, result) -> pd.DataFrame:
-    """Subject-level (group) BCa intervals next to the seed-level ones:
-    `group_<delta>_{lower,upper}`, plus the number of subjects resampled and
-    the replicates actually used. Empty when not computed; the reason is in
-    `group_bootstrap_error`."""
+    """Add subject-level BCa interval columns (`group_delta_<name>_{lower,upper}`),
+    the number of subjects, and the replicates used. If no interval was
+    computed, `group_bootstrap_error` gives the reason."""
     row = row.copy()
     gb = result.group_bootstrap
     row["group_bootstrap_error"] = result.group_bootstrap_error
@@ -77,7 +71,7 @@ def _load_oasis_inputs(root: Path):
     d_ref_path = resolve("data/processed/splits/oasis1/d_ref_partition.csv", root)
     if not d_ref_path.is_file():
         raise FileNotFoundError(
-            f"{d_ref_path} not found — run M4a first: "
+            f"{d_ref_path} not found; build the reference set first: "
             f"python -m leakaudit.reference_set.build_reference_set --dataset oasis1"
         )
     d_ref_partition = pd.read_csv(d_ref_path)

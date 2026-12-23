@@ -1,10 +1,8 @@
-"""Feature transforms with a strict fit/apply split (`src/README.md` rule 4:
-"statistics never cross a fold boundary"). Every transform records which
-record IDs its `.fit()` observed as `fit_scope_` — the mechanism a future L1
-(fit-scope violation) detector would check against a split, the same way M1's
-identity registry made M2's L2/L3 detector possible. No detector is built on
-top of it in this milestone; this is the instrumentation only, present because
-it costs nothing to record and everything to reconstruct later.
+"""Feature transforms with a strict fit/apply split.
+
+Each transform records the record IDs seen by `.fit()` in `fit_scope_`, so a
+fit-scope (L1) check can later compare it against a split. No L1 detector is
+built on it yet.
 """
 
 from __future__ import annotations
@@ -24,11 +22,10 @@ def _validate_record_ids(data: pd.DataFrame, record_id_col: str) -> None:
 
 @dataclass
 class StandardScaler:
-    """Standardizes one or more numeric feature columns using the mean/std
-    observed at fit time. Label-independent: fitting never reads a target
-    column, so a transform built from this is the L1a-shaped half of §5's
-    fit-scope taxonomy (as opposed to a label-dependent transform like
-    target encoding, which is L1b-shaped).
+    """Standardize numeric columns with the mean/std seen at fit time.
+
+    Label-independent (L1a), unlike label-dependent transforms such as target
+    encoding (L1b).
     """
 
     feature_cols: tuple

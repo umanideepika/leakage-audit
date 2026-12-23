@@ -31,7 +31,7 @@ def test_render_manifest_entry_includes_all_template_fields():
 
     assert "deadbeef" in entry
     assert "10 images" in entry
-    assert "none found by M0 validation" in entry
+    assert "none found by data validation" in entry
 
 
 def test_render_manifest_entry_surfaces_non_passing_checks_as_known_issues():
@@ -51,4 +51,4 @@ def test_render_manifest_entry_surfaces_non_passing_checks_as_known_issues():
 
     assert "[warn] acquisition_completeness" in entry
     assert "[fail] decodability" in entry
-    assert "none found by M0 validation" not in entry
+    assert "none found by data validation" not in entry

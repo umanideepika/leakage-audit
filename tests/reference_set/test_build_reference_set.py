@@ -33,7 +33,7 @@ def test_load_registry_reads_m1_output(tmp_path):
 def test_load_registry_raises_a_clear_error_when_m1_output_is_missing(tmp_path):
     root = _fake_repo(tmp_path)
 
-    with pytest.raises(FileNotFoundError, match="run M1 first"):
+    with pytest.raises(FileNotFoundError, match="build the identity registry first"):
         _load_registry(root, "oasis1")
 
 
@@ -51,9 +51,8 @@ def _partition_result():
 
 
 def test_write_outputs_never_writes_the_committed_partition_on_a_failed_validation(tmp_path):
-    # The regression test for the fix: a failed validation must not leave a
-    # broken partition sitting in the one path this repo git-commits as
-    # ground truth (methodology §10.1).
+    # A failed validation must not leave a broken partition at the committed partition
+    # path.
     registry = pd.DataFrame({"image_uid": ["u1", "u2"], "group_id": ["s1", "s2"]})
     report = ValidationReport(dataset_name="oasis1")
     report.add("subject_disjointness", "fail", "manufactured failure")

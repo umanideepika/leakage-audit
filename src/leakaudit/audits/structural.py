@@ -1,15 +1,10 @@
-"""The "Structural" detector family (methodology §7.1): decides leakage from
-split indices and entity identity alone — no model fit required. The frozen
-methodology lists L2 and L3 under one shared mechanism ("split indices,
-subject keys, content hashes"), and they really are one mechanism here: "does
-any entity's records land on both sides of the split?" `l2_duplicate.py` and
-`l3_group.py` are the type-specific entry points this module is called
-through, satisfying `src/README.md`'s "one module per leakage type"
-convention without duplicating the logic itself.
+"""Structural leakage detector: decides leakage from split indices and
+entity identity alone, with no model fit.
 
-Structural detectors are decidable, per methodology §7.1: "they inspect what
-happened and answer yes or no" — no confidence interval is attached here,
-unlike the statistical/behavioral families.
+L2 and L3 reduce to the same question, "does any entity have records on both
+sides of the split?", where the entity is a duplicate cluster (L2) or a
+subject (L3). `l2_duplicate.py` and `l3_group.py` are thin wrappers. The
+answer is a yes/no verdict, so no confidence interval is attached.
 """
 
 from __future__ import annotations
@@ -33,17 +28,19 @@ class StructuralAuditResult:
 
 
 def audit_structural_split(registry: pd.DataFrame, split: pd.Series, leakage_type: str) -> StructuralAuditResult:
-    """`registry`: an M1 identity registry (image_uid, group_id, group_type,
-    ...). `split`: a Series indexed by image_uid, values are fold labels
-    (e.g. "train"/"test"); any number of folds >= 2 is supported.
+    """Check whether any group in `registry` spans more than one fold.
+
+    `registry` is an identity registry (image_uid, group_id, group_type, ...).
+    `split` is a Series of fold labels indexed by image_uid; two or more folds
+    are supported. Returns `undecidable` when the registry's group type does
+    not match the leakage type.
     """
     if leakage_type not in REQUIRED_GROUP_TYPE:
         raise ValueError(f"unknown leakage_type: {leakage_type!r}")
 
     actual_group_type = resolve_registry_group_type(registry)
     if actual_group_type is None:
-        # No rows means no group_type to check against -- conservatively
-        # undecidable, not vacuously "clean".
+        # Empty registry: report undecidable rather than a vacuous "clean".
         return StructuralAuditResult(leakage_type, "undecidable", 0, 0, 0, 0, ())
 
     if actual_group_type != REQUIRED_GROUP_TYPE[leakage_type]:

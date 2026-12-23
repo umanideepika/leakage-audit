@@ -11,8 +11,6 @@ fuzzy_candidate_pairs.csv (from build_fuzzy_clusters) and oasis_crosslink.csv
                                    (direct | propagated | augmented_match | conflict | unresolved);
                                    augmented_match comes from augmented_links.csv when present
   subject_propagation_summary.json counts, cluster purity, label agreement by source
-
-No side effects on import: everything runs only from `main()`.
 """
 
 from __future__ import annotations

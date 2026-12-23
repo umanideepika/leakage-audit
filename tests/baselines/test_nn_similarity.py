@@ -17,8 +17,9 @@ def _unit(x):
 
 
 def _subject_embeddings(n_subjects=40, per=6, noise=0.05, seed=0):
-    """Each subject = a random centre; its records = centre + small noise
-    (adjacent slices). Different subjects are far apart."""
+    """Each subject is a random centre and its records are the centre plus small noise
+    (adjacent slices). Different subjects are far apart.
+    """
     rng = np.random.default_rng(seed)
     centres = rng.normal(size=(n_subjects, 32))
     emb = np.repeat(centres, per, axis=0) + noise * rng.normal(size=(n_subjects * per, 32))

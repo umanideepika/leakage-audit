@@ -1,24 +1,15 @@
-"""Validation checks for M0 ingestion.
+"""Validation checks for dataset ingestion.
 
-Two kinds of problem are handled at two different places, deliberately:
+Layout problems (a missing class folder, an unexpected folder name, a change
+in the clinical sheet's columns) raise inside the scanners and never reach
+this module. This module handles content questions about data that scanned
+successfully (an undecodable image, a duplicate cluster spanning classes, a
+session with fewer than four acquisitions) and records them in a report
+instead of raising, so one bad record does not hide the others.
 
-- Structural mismatches (a missing class folder, an unrecognized subject
-  folder name, a clinical-sheet schema drift) mean the config or the raw data
-  itself doesn't match what the scanner expects. Those raise immediately
-  inside `scan_kaggle.py` / `scan_oasis.py` — this module never sees them.
-- Content-quality questions (an undecodable image, a duplicate cluster that
-  spans class labels, a session with fewer than four acquisitions) are
-  judgment calls about data that scanned successfully. Those are this
-  module's job, and they produce a report rather than a crash, so one bad
-  record doesn't hide every other finding.
-
-Per this milestone's scope, there is no live "run the scan twice and diff"
-determinism check here: every hash function this pipeline calls is a pure
-function of file bytes and a fixed path, with no reliance on filesystem
-iteration order (all directory walks are sorted). That property is proven
-once, cheaply, by the unit tests against synthetic fixtures, rather than by
-re-hashing the full multi-gigabyte corpus a second time on every ingestion
-run.
+Determinism of hashing is covered by unit tests rather than by re-hashing the
+full corpus on each run: all hashes depend only on file bytes and paths, and
+all directory walks are sorted.
 """
 
 from __future__ import annotations
@@ -71,10 +62,9 @@ class ValidationError(RuntimeError):
 
 
 def snapshot_raw_dir(raw_dir: Path) -> dict[str, float]:
-    """Relative path -> mtime for every file under `raw_dir`, excluding OS
-    cruft. Compared before/after a run to prove raw data was not modified —
-    the "Never. Read-only" rule in `data/README.md`, checked rather than
-    trusted.
+    """Map relative path to mtime for every file under `raw_dir`.
+
+    Compared before and after a run to check that raw data was not modified.
     """
     return {
         str(p.relative_to(raw_dir)): p.stat().st_mtime
@@ -148,10 +138,10 @@ def check_oasis_hdr_presence(imaging_inventory: pd.DataFrame, report: Validation
 
 
 def check_oasis_acquisition_completeness(imaging_inventory: pd.DataFrame, report: ValidationReport) -> None:
-    """Non-fatal by design: a session with fewer than four raw acquisitions is
-    a known, expected condition in this cohort (methodology §5, L3), not a
-    data-integrity defect. Reported so the deviation is visible and countable,
-    not silently averaged away.
+    """Warn (not fail) on sessions without exactly four raw acquisitions.
+
+    Some sessions in this cohort have fewer acquisitions; this is expected,
+    and the count is reported so it stays visible.
     """
     counts = imaging_inventory.groupby("session_id")["scan_number"].nunique()
     deviating = counts.loc[counts != _EXPECTED_ACQUISITIONS_PER_SESSION]
@@ -187,7 +177,7 @@ def check_oasis_clinical_crossref(
         "oasis_clinical_crossref",
         "pass",
         f"every imaging session has a clinical row; "
-        f"{uncovered} of {len(clinical_inventory)} clinical rows have no imaging (expected — "
+        f"{uncovered} of {len(clinical_inventory)} clinical rows have no imaging (expected: "
         f"imaging is a partial subset of the cohort)",
     )
 

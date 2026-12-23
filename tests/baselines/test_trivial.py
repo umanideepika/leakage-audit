@@ -13,7 +13,7 @@ def _registry(group_type="subject"):
     )
 
 
-def test_always_clean_ignores_a_genuinely_leaky_split():
+def test_always_clean_ignores_a_leaky_split():
     registry = _registry()
     leaky_split = pd.Series({"u1": "train", "u2": "test", "u3": "train", "u4": "train"})  # g1 crosses
 
@@ -22,7 +22,7 @@ def test_always_clean_ignores_a_genuinely_leaky_split():
     assert result.verdict == "clean"
 
 
-def test_always_leaky_ignores_a_genuinely_clean_split():
+def test_always_leaky_ignores_a_clean_split():
     registry = _registry()
     clean_split = pd.Series({"u1": "train", "u2": "train", "u3": "test", "u4": "test"})  # no group crosses
 

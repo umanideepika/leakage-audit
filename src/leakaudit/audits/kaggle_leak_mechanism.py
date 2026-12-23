@@ -1,24 +1,20 @@
-"""Experiment 006, part 2: on the full 44k corpus, separate the two ways a
-test image can leak under a naive random split.
+"""Experiment 006, part 2: split test-set leakage under a random split into
+its two mechanisms, on the full 44k-image corpus.
 
-  same_slice        a training image shows the *same* OASIS-1 slice
-                    (the original, another copy of it, or an augmented copy):
-                    near-duplicate / augmentation leakage (L2-like)
-  other_slice_only  the patient is in training, but only through *other*
-                    slices: patient leakage proper (L3)
+  same_slice        a training image shows the same OASIS-1 slice (a copy
+                    or an augmented copy): near-duplicate leakage (L2-like)
+  other_slice_only  the patient is in training only through other slices:
+                    patient leakage (L3)
   not_in_train      the patient has no training image
-  slice_unknown     the patient is in training but the image's slice could
-                    not be determined (propagated copy with neighbours on
-                    several slices), so it cannot be assigned to either
+  slice_unknown     the patient is in training but the image's slice is
+                    unknown (a propagated copy whose neighbours disagree on z)
 
-The slice of an image is (subject, z): z comes from the OASIS cross-link for
-directly linked images, from the matched original for augmented copies, and
-from the confirmed one-hop neighbours for propagated copies (only when they
-agree on one z). Only images with a recovered subject are classified;
-unresolved images are reported as a count.
+A slice is (subject, z). z comes from the OASIS cross-link for directly
+linked images, from the matched original for augmented copies, and from
+confirmed one-hop neighbours for propagated copies when they agree on one z.
+Only images with a recovered subject are classified.
 
-Reads processed identity outputs only; writes
-outputs/006-kaggle-subject-leakage/metrics/mechanism_{trials,summary}.csv.
+Writes outputs/006-kaggle-subject-leakage/metrics/mechanism_{trials,summary}.csv.
 """
 
 from __future__ import annotations
@@ -69,7 +65,7 @@ def slice_keys(assignments: pd.DataFrame, crosslink: pd.DataFrame, augmented: pd
 
 
 def classify_test_images(subject: pd.Series, key: pd.Series, split: pd.Series) -> pd.Series:
-    """Category per resolved test image. All three Series are indexed by image_uid."""
+    """Leak category per resolved test image. All inputs are indexed by image_uid."""
     fold = split.reindex(subject.index)
     train = fold == "train"
     train_subjects = set(subject[train])
@@ -97,7 +93,7 @@ def run(root: Path, config_path: Path) -> pd.DataFrame:
                     usecols=["image_uid_a", "image_uid_b", "passes_confirmation"]),
     )
     subject = assignments.set_index("image_uid")["subject_id"]
-    uids = assignments["image_uid"].tolist()  # the split covers all 44k images, as published pipelines do
+    uids = assignments["image_uid"].tolist()  # split all 44k images, as published pipelines do
     resolved = subject.dropna()
 
     rows = []

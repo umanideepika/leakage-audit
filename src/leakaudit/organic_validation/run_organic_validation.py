@@ -1,34 +1,24 @@
-"""CLI entry point for methodology §7.4, "Organic leakage validation":
-evaluates LeakAudit against a real, independently-documented leakage case
-(Yagis et al. 2021, Scientific Reports 11:22624 — see
-`literature/notes/yagis-2021-brain-mri-leakage.md`), never a synthetic
-injection, and reports the result **separately** from every injected-control
-experiment (`002-subject-wise-split/`, `003-yagis2021-reproduction/`,
-`004-multi-model-comparison/`) per §7.4's own binding rule: "Organic results
-are reported separately and never pooled with §7.2."
+"""Organic leakage validation on a real, documented leakage case.
+
+The case is Yagis et al. 2021 (Scientific Reports 11:22624): slice-level
+splitting of OASIS-1 MRI. No synthetic injection is used, and results are
+reported separately from the injected-leakage experiments (002-004).
 
     python -m leakaudit.organic_validation.run_organic_validation \\
         --config configs/experiment/005-organic-leakage-validation.yaml
 
-Reuses, entirely unmodified:
-- `reproductions.yagis2021.slice_dataset` (the real OASIS-1 slice-level
-  dataset built for `003-yagis2021-reproduction/` — the "reproduction of
-  the original pipeline" §7.4 requires);
-- `reproductions.yagis2021.accuracy_scoring.compare_accuracy_under_split_regimes`
-  and `splits.strategies.random_split`/`grouped_split` (M2) for the
-  detection and accuracy evidence — zero synthetic injection;
-- `audits.validate_detector.run_detector_validation` (M2) and
-  `baselines.anomaly_threshold` (the earlier baselines milestone) for the
-  detector layer;
-- `organic_validation.organic_quantification.run_organic_quantification`
-  (new this milestone, itself only a new combination of M2's splits with
-  M6's `score_arm` and M4b's `build_report`) for Δ_inf/Δ_deg/Δ_tot;
-- `experiment.cell_runner.run_quantification_cell` (M3/M4/M6, unmodified)
-  for one injected reference point (severity=1.0), kept only to show how
-  much the organic and injected mechanisms agree — explicitly not counted
-  as organic evidence itself.
+Steps:
+1. Detectors (structural and anomaly-threshold) on random vs. grouped splits
+   of the slice dataset from `reproductions.yagis2021.slice_dataset`.
+2. Accuracy under slice-level vs. subject-level splits, the metric Yagis et
+   al. report.
+3. Organic Δ_inf / Δ_deg / Δ_tot via `run_organic_quantification`, with
+   seed-level and subject-level intervals.
+4. One injected point (severity 1.0) for comparison only; it is not organic
+   evidence.
 
-No side effects on import: everything below runs only from `main()`.
+"Held-out threshold" marks detectors whose threshold was tuned on held-out
+data, as docs/methodology.md requires.
 """
 
 from __future__ import annotations
@@ -60,12 +50,10 @@ from leakaudit.reproductions.yagis2021.slice_dataset import (
 from leakaudit.utils.config import load_yaml
 from leakaudit.utils.paths import find_repo_root, resolve
 
-# Inherited unchanged from the earlier baselines milestone's hand-reasoned
-# choice ("above M5's real 0.782 AUROC on the full clinical-feature
-# cohort") -- NOT separately calibrated for this pixel-feature slice task.
-# This is exactly why this detector's organic result is flagged
-# §7.3-non-compliant below rather than presented on equal footing with the
-# threshold-free structural detector.
+# Same hand-set threshold as the baseline experiments (chosen to sit above the
+# 0.782 AUROC of the clinical-feature model). It was not calibrated for this
+# pixel-feature slice task, so this detector's result is flagged as not
+# meeting the held-out tuning rule.
 _ANOMALY_THRESHOLD = 0.90
 
 
@@ -86,7 +74,7 @@ def _transform_factory():
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run methodology §7.4's organic leakage validation stage.")
+    parser = argparse.ArgumentParser(description="Run the organic leakage validation.")
     parser.add_argument("--config", required=True, help="Path to a configs/experiment/*.yaml file")
     args = parser.parse_args()
 
@@ -120,7 +108,7 @@ def main() -> None:
     git_commit = _git_commit(root)
     out_dir = resolve(f"outputs/{cfg['experiment_id']}", root)
 
-    # -- 1. Detector layer: zero synthetic injection (random_split/grouped_split, M2) --
+    # 1. Detectors on random vs. grouped splits (no injection).
     structural_report = run_detector_validation(
         registry_ws, DATASET_NAME, "L3", cfg["seeds"], cfg["test_fraction"], detector_fn=audit_structural_split
     )
@@ -143,7 +131,7 @@ def main() -> None:
         registry_ws, DATASET_NAME, "L3", cfg["seeds"], cfg["test_fraction"], detector_fn=anomaly_detector
     )
     print(
-        f"anomaly-threshold detector (§7.3 NOT met -- see module docstring): "
+        f"anomaly-threshold detector (threshold not tuned on held-out data): "
         f"detection_rate={anomaly_report.detection_rate} false_positive_rate={anomaly_report.false_positive_rate} "
         f"n_undecidable={anomaly_report.n_undecidable}"
     )
@@ -154,19 +142,19 @@ def main() -> None:
             "detection_rate": structural_report.detection_rate,
             "false_positive_rate": structural_report.false_positive_rate,
             "n_undecidable": structural_report.n_undecidable,
-            "sec73_compliant": True,  # threshold-free: nothing to tune, so "tune on held-out data" is vacuously met
+            "sec73_compliant": True,  # threshold-free, so nothing to tune
         },
         {
             "detector": "anomaly-threshold (baseline)",
             "detection_rate": anomaly_report.detection_rate,
             "false_positive_rate": anomaly_report.false_positive_rate,
             "n_undecidable": anomaly_report.n_undecidable,
-            "sec73_compliant": False,  # threshold hand-set, not tuned on a held-out subset
+            "sec73_compliant": False,  # hand-set threshold, not tuned on held-out data
         },
     ]
     _write_csv(pd.DataFrame(detector_rows), out_dir / "metrics" / "detector_outputs.csv")
 
-    # -- 2. Accuracy under the literal organic split mechanism (Yagis et al.'s own metric) --
+    # 2. Accuracy under slice-level vs. subject-level splits (Yagis et al.'s metric).
     clean_accs, leaky_accs = compare_accuracy_under_split_regimes(
         registry_ws, feature_table, _transform_factory, lambda seed: LogisticRegressionModel(seed=seed),
         cfg["seeds"], cfg["test_fraction"], "image_uid", LABEL_COLUMN,
@@ -179,7 +167,7 @@ def main() -> None:
         f"accuracy: clean={sum(clean_accs)/len(clean_accs):.4f} | leaky={sum(leaky_accs)/len(leaky_accs):.4f}"
     )
 
-    # -- 3. Organic Δ_inf/Δ_deg/Δ_tot: zero synthetic injection --
+    # 3. Organic Δ_inf / Δ_deg / Δ_tot (no injection).
     organic_report, organic_failed, organic_group, organic_group_error = run_organic_quantification(
         dataset_name=DATASET_NAME,
         leakage_type="L3",
@@ -208,7 +196,7 @@ def main() -> None:
         )
         organic_row = organic_report.to_frame()
         organic_row["group_bootstrap_error"] = organic_group_error
-        if organic_group is not None:  # subject-level intervals next to the seed-level ones (same columns as 002-004)
+        if organic_group is not None:  # subject-level intervals, same columns as 002-004
             for name, ci in organic_group.intervals.items():
                 organic_row[f"group_delta_{name}_lower"] = ci.lower
                 organic_row[f"group_delta_{name}_upper"] = ci.upper
@@ -224,7 +212,7 @@ def main() -> None:
     for seed, reason in organic_failed:
         print(f"    seed {seed} failed: {reason}")
 
-    # -- 4. Injected reference point (severity=1.0) -- NOT organic evidence, kept only for comparison --
+    # 4. Injected reference point (severity 1.0), for comparison only.
     injected_cell = run_quantification_cell(
         dataset_name=DATASET_NAME,
         leakage_type="L3",
@@ -254,12 +242,12 @@ def main() -> None:
         )
         _write_csv(injected_report.to_frame(), out_dir / "metrics" / "injected_reference_quantification.csv")
 
-    # -- Tables --
+    # Tables
     tables_dir = out_dir / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
 
     detector_table_lines = [
-        "| Detector | Detection rate | False positive rate | n undecidable | §7.3 held-out threshold tuning |",
+        "| Detector | Detection rate | False positive rate | n undecidable | Held-out threshold |",
         "|---|---|---|---|---|",
     ]
     for row in detector_rows:
@@ -299,14 +287,14 @@ def main() -> None:
     )
     (tables_dir / "quantification_comparison.md").write_text(quant_table)
 
-    # -- Figures --
+    # Figures
     figures_dir = out_dir / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
     plot_accuracy_comparison(clean_accs, leaky_accs, figures_dir / "accuracy_comparison.png")
     plot_detector_comparison(detector_rows, figures_dir / "detector_comparison.png")
     plot_organic_vs_injected_delta(organic_report, injected_report, figures_dir / "organic_vs_injected_delta.png")
 
-    # -- Provenance --
+    # Provenance
     resolved = dict(cfg)
     resolved["git_commit"] = git_commit
     resolved["organic_case"] = "Yagis et al. 2021, Scientific Reports 11:22624 (doi:10.1038/s41598-021-01681-w)"

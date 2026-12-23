@@ -22,8 +22,8 @@ def _all_singleton_registry(n, group_type):
 
 
 def test_detection_rate_is_high_when_real_group_structure_exists():
-    # Many multi-member groups -> a random split is overwhelmingly likely to
-    # split at least one of them, across many seeds.
+    # Many multi-member groups, so a random split almost surely splits at least one of
+    # them on every seed.
     registry = _registry_with_groups(n_groups=50, group_size=4, group_type="subject")
 
     report = run_detector_validation(
@@ -34,8 +34,8 @@ def test_detection_rate_is_high_when_real_group_structure_exists():
 
 
 def test_false_positive_rate_is_zero_for_the_grouped_control():
-    # The grouped split cannot violate the entity it was built to respect,
-    # by construction -- this must hold empirically across every seed too.
+    # A grouped split cannot violate the grouping it was built from; check that this
+    # holds on every seed.
     registry = _registry_with_groups(n_groups=50, group_size=4, group_type="subject")
 
     report = run_detector_validation(
@@ -46,9 +46,8 @@ def test_false_positive_rate_is_zero_for_the_grouped_control():
 
 
 def test_detection_rate_is_zero_when_no_group_structure_exists():
-    # All-singleton groups: no group can ever be split, so even the "leaky"
-    # random-split arm can never trigger a finding. Detection rate reflects
-    # genuine capability, not a tautology -- it must be able to read as zero.
+    # With only singleton groups no group can be split, so even the random-split arm
+    # never triggers a finding. The detection rate must be able to read zero.
     registry = _all_singleton_registry(n=200, group_type="content_duplicate")
 
     report = run_detector_validation(

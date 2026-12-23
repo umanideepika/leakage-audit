@@ -1,12 +1,8 @@
-"""Constructs the paired clean/leaky arms methodology §6.2 defines for L2 and
-L3: "the split is the mechanism under test, so the arms cannot share one...
-Pairing is defined one level up, at the base partition and seed — both arms
-draw from the same working set with the same seed, and the split procedure
-is the single thing that differs." `P_clean` is always severity 0 —
-methodology §6.4's ρ = 0 self-test target — and `P_leak` is the requested
-severity; both come from the same `inject_severity_split` call with the same
-seed, so "the split procedure is the single thing that differs" is exact,
-not approximate.
+"""Paired clean/leaky arms for L2 and L3 injection.
+
+Both arms are built by `inject_severity_split` from the same registry and
+seed. The clean arm uses severity 0 and the leaky arm uses the requested
+severity, so the split is the only thing that differs between them.
 """
 
 from __future__ import annotations
@@ -35,9 +31,8 @@ def construct_arms(
 
     actual_group_type = resolve_registry_group_type(registry)
     if actual_group_type != REQUIRED_GROUP_TYPE[leakage_type]:
-        # Unlike audits/structural.py, this is not a legitimate "undecidable"
-        # verdict to record -- there is nothing to construct arms out of, so
-        # a caller error should be loud, not returned as a result object.
+        # Unlike detection, there is no "undecidable" result here: nothing to
+        # build arms from, so treat it as a caller error.
         raise ValueError(
             f"cannot construct {leakage_type} arms from a registry of group_type "
             f"{actual_group_type!r} (requires {REQUIRED_GROUP_TYPE[leakage_type]!r})"

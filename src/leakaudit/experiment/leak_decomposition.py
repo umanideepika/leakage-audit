@@ -1,17 +1,16 @@
-"""Experiment 012: how much of the full-corpus inflation is due to copies of
-the same slice, and how much to other slices of the same patient?
+"""Experiment 012: split full-corpus inflation into the part due to copies
+of the same slice and the part due to other slices of the same patient.
 
-Three arms on the same working images, seeds and held-out subjects T:
-  leak   image-level split                  (experiment 011)
-  slice  slice-grouped split: every copy of a slice on one side,
-         other slices of a patient may still cross   (experiment 012)
-  clean  subject-grouped split              (experiment 011)
+Three arms on the same images, seeds, and held-out subjects T:
+  leak   image-level split (experiment 011)
+  slice  slice-grouped split: all copies of a slice on one side, but other
+         slices of a patient may cross (experiment 012)
+  clean  subject-grouped split (experiment 011)
 
-Because Δ_inf = (R_a − T_a) − (R_b − T_b) is linear,
+Since Δ_inf = (R_a − T_a) − (R_b − T_b) is linear,
   Δ_inf(leak, clean) = Δ_inf(leak, slice) + Δ_inf(slice, clean)
-                       copy part           + patient part,
-each with a subject-level BCa interval (`evaluation.group_bootstrap`;
-subjects resampled jointly across seeds and arms).
+                       (copy part)          (patient part),
+each with a subject-level BCa interval from `evaluation.group_bootstrap`.
 
 Writes outputs/012-cnn-slice-grouped-arm/metrics/decomposition.csv and
 tables/table17-leak-decomposition.tex.
@@ -43,8 +42,8 @@ def load_arm_predictions(out_dir: Path, arm: str, label_mode: str = "true") -> p
 
 
 def pairwise(a: pd.DataFrame, b: pd.DataFrame, seed: int = 0, n_resamples: int = 2000) -> dict:
-    """Δ between arm frames a (treated as 'leak') and b (treated as 'clean'), on
-    the seeds both have."""
+    """Δ_inf of arm a (as 'leak') against arm b (as 'clean') on their shared
+    seeds."""
     seeds = sorted(set(a["seed"]) & set(b["seed"]))
     frame = pd.concat([a[a["seed"].isin(seeds)].assign(arm="leak"), b[b["seed"].isin(seeds)].assign(arm="clean")],
                       ignore_index=True)

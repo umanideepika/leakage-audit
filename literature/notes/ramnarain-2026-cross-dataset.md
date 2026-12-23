@@ -9,4 +9,4 @@
 - "ADNI and OASIS are split at the subject level; Kaggle is split at the image level and is used only as a sanity cohort."
 
 ## Relevance
-Shows that, as of Oct 2026, peer-reviewed work still treats the Kaggle corpus as unsplittable by subject. Cited in intro + related work.
+Shows that, as of Oct 2026, peer-reviewed work still treats the Kaggle corpus as unsplittable by subject.

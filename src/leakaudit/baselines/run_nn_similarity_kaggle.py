@@ -1,17 +1,17 @@
 """Experiment 008: can patient leakage on the Kaggle originals be detected
-WITHOUT patient ids?
+without patient ids?
 
-Compares, on identical splits:
-  structural    audits.l3_group on the recovered-subject registry (needs ids)
-  nn_similarity baselines.nn_similarity (needs no ids), threshold calibrated
-                on clean splits of seeds disjoint from evaluation
+Compares two detectors on the same splits:
+  structural     audits.l3_group on the recovered-subject registry (needs ids)
+  nn_similarity  baselines.nn_similarity (no ids), threshold calibrated on
+                 clean splits from seeds disjoint from evaluation
 
-Splits evaluated (subject registry of the 6,400 originals, 200 subjects):
-  injected  injection.arms.construct_arms(L3, severity) for each severity:
-            leaky arm (detection rate) and clean arm (false-positive rate)
-  random    record-level random 80/20 split (what papers use)
+Splits (6,400 originals, 200 subjects):
+  injected  construct_arms(L3, severity) at each severity: the leaky arm gives
+            the detection rate, the clean arm the false-positive rate
+  random    record-level random 80/20 split, as in published work
 
-Outputs: outputs/008-nn-similarity-detector/metrics/{trials.csv,summary.csv,calibration.json}
+Writes outputs/008-nn-similarity-detector/metrics/{trials.csv,summary.csv,calibration.json}.
 """
 
 from __future__ import annotations

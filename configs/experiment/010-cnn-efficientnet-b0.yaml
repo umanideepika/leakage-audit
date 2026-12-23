@@ -1,4 +1,4 @@
-# Architecture check for 007: identical protocol, EfficientNet-B0 instead of ResNet-18.
+# Same protocol as 007 with EfficientNet-B0 instead of ResNet-18.
 experiment_id: 010-cnn-efficientnet-b0
 dataset_name: kaggle_alzheimer_4class
 corpus: originals

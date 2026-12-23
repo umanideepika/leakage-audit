@@ -42,8 +42,8 @@ def test_leaky_arm_at_high_severity_is_leaky_under_the_m2_detector():
 
 
 def test_leaky_arm_at_zero_severity_matches_the_clean_arm_verdict():
-    # methodology §6.4's self-test at the arm level: severity 0 means the two
-    # arms' split PROCEDURE is identical, so their verdicts must agree.
+    # rho=0 self-test per arm: at severity 0 both arms use the same split procedure, so
+    # their verdicts must agree.
     registry = _subject_registry()
     arms = construct_arms(registry, "L3", severity=0.0, seed=0, test_fraction=0.2)
 

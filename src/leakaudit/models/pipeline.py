@@ -1,18 +1,9 @@
-"""`fit_pipeline` + `score_pipeline`: the orchestration that turns a
-(transform, model, metric) triple plus data into a fitted pipeline and,
-separately, a score against any test set — exactly what methodology §6.3
-means by "score of the [arm]'s fitted model". The transform and the model
-are both fit on `train_data` only; a test set is only ever applied to, never
-fit on.
+"""Fit a (transform, model) pipeline on training data and score it.
 
-Split into two steps (rather than one combined `fit_and_score`, which this
-module still exposes as a thin composition of both) because M6's
-quantification cells need to fit *once* per arm and then score against *two*
-different test sets — the arm's own held-out fold (for `R_leak`/`R_clean`)
-and `D_ref` (for `T_leak`/`T_clean`, methodology §6.3). Refitting per score
-would silently violate "fit only on training data" the moment someone
-mis-passed `D_ref` as a second training set instead of a second test set;
-separating fit from score makes that mistake structurally harder to make.
+Both the transform and the model are fit on `train_data` only. Fitting and
+scoring are separate because each arm is fit once and scored on two test
+sets: its own held-out fold (R_leak / R_clean) and D_ref (T_leak / T_clean).
+`fit_and_score` combines the two steps for the single-test-set case.
 """
 
 from __future__ import annotations
@@ -70,11 +61,10 @@ def score_pipeline(
 
 
 def predict_scores(fitted: FittedPipeline, test_data: pd.DataFrame, positive_label) -> np.ndarray:
-    """Positive-class probability per record of `test_data`, in row order.
+    """Positive-class probability for each row of `test_data`.
 
-    Exposed separately from `score_pipeline` so a caller can keep per-record
-    predictions (needed for subject-level bootstrap intervals,
-    `evaluation.group_bootstrap`) instead of only the aggregate score.
+    Per-record scores are needed for subject-level bootstrap intervals
+    (`evaluation.group_bootstrap`).
     """
     classes = list(fitted.model.classes_)
     if positive_label not in classes:

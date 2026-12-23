@@ -1,4 +1,4 @@
-# 0005 — Expand OASIS-1 from disc 1 (39 subjects) to the full release (416), and rebuild D_ref
+# 0005: Expand OASIS-1 from disc 1 (39 subjects) to the full release (416) and rebuild D_ref
 
 **Date:** 2026-11-15
 **Status:** accepted
@@ -7,18 +7,18 @@
 ## What changed
 
 - `data/raw/oasis1/` now holds the full OASIS-1 cross-sectional release: 416 subjects, 436 sessions, 1,688 raw acquisitions. The new dataset digest is `1805103bf2163a12dd0957a29954eafd1b9e018feeedc21f89119d0908358fed`.
-- M0 (`build_inventory`), M1 (`build_identity`) and the reference set (`build_reference_set`, seed 0, f = 0.2) were rebuilt in place. The new D_ref has 340 of 1,688 records (20.1%), subject-disjoint, and all validation checks pass. Restricted to labelled subjects for the experiments: working set 188 subjects, D_ref 47 subjects. Before: 21 and 4.
+- The inventory (`build_inventory`), identity registry (`build_identity`) and reference set (`build_reference_set`, seed 0, f = 0.2) were rebuilt in place. The new D_ref has 340 of 1,688 records (20.1%), subject-disjoint, and all validation checks pass. Restricted to labelled subjects for the experiments: working set 188 subjects, D_ref 47 subjects (previously 21 and 4).
 - Experiments 002–005 were re-run unchanged on the new cohort.
 
 ## Why this does not violate "D_ref is constructed once"
 
-The rule exists so that a reference set cannot be re-drawn after looking at results. That isn't what happened here. The cohort itself changed, from a 9% subset to the complete public release, and the old D_ref (8 subjects, 4 labelled) cannot host the larger cohort's experiments. The new D_ref was drawn once, with the same seed and procedure, *before* any experiment was run on the full cohort, and it is committed (`data/processed/splits/oasis1/d_ref_partition.csv`).
+The rule exists so that a reference set cannot be redrawn after looking at results. That did not happen. The cohort itself changed, from a 9% subset to the complete public release, and the old D_ref (8 subjects, 4 labelled) cannot support the larger cohort's experiments. The new D_ref was drawn once, with the same seed and procedure, before any experiment ran on the full cohort, and it is committed (`data/processed/splits/oasis1/d_ref_partition.csv`).
 
-**The disc-1 state remains fully reproducible.** The previous partition, outputs and tables are in git at commit `d5a834c` (`git show d5a834c:data/processed/splits/oasis1/d_ref_partition.csv`, and likewise for `outputs/`).
+**The disc-1 state is still reproducible.** The previous partition, outputs and tables are in git at commit `d5a834c` (`git show d5a834c:data/processed/splits/oasis1/d_ref_partition.csv`, and likewise for `outputs/`).
 
-## What the re-run showed (full cohort, 20 seeds, SESOI 0.01 AUROC)
+## Re-run results (full cohort, 20 seeds, SESOI 0.01 AUROC)
 
-| Experiment | Disc-1 (old) | Full cohort (new) |
+| Experiment | Disc 1 (old) | Full cohort (new) |
 |---|---|---|
 | 002, LR, clinical features | Δ_inf undecided at every severity (attributed to small n) | Δ_inf ≈ 0 (−0.009 to +0.007), still undecided: CIs ±0.03–0.05. Subject-level CIs similar |
 | 003, Yagis slice split, LR, pixel stats | small inflation | accuracy +5.5% (0.585 → 0.617); Δ_inf detectably nonzero at ρ = 0.75 (0.040 [0.008, 0.069]) |
@@ -28,6 +28,6 @@ The rule exists so that a reference set cannot be re-drawn after looking at resu
 
 ## Consequences for claims
 
-- The draft blamed the null results on cohort size. With roughly 9× the subjects, LR on subject-level clinical features still shows no detectable inflation. The better reading is about **capacity**: leakage inflates estimates for a model that can memorise subjects (RF: Δ_inf ≈ 0.25) and barely moves a linear model. The CNN probe (experiment 007) tests this in the setting of the audited literature.
-- The draft's "SVM sign instability" and "RF ceiling effect" were small-sample artifacts and must be dropped or reframed.
+- The null results had been attributed to cohort size. With roughly 9× the subjects, LR on subject-level clinical features still shows no detectable inflation. The better explanation is **capacity**: leakage inflates estimates for a model that can memorize subjects (RF: Δ_inf ≈ 0.25) and barely moves a linear model. The CNN probe (experiment 007) tests this in the setting of the audited literature.
+- The earlier "SVM sign instability" and "RF ceiling effect" were small-sample artifacts and are dropped.
 - 002 now also reports subject-level (group) bootstrap intervals (`group_delta_*` columns in `outputs/002-subject-wise-split/metrics/quantification.csv`).

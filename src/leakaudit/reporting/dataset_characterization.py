@@ -1,19 +1,9 @@
-"""Fig. 1 — Kaggle Alzheimer's 4-class corpus duplicate structure.
+"""Figure 1: duplicate structure of the Kaggle Alzheimer's 4-class corpus.
 
-Reads only `data/processed/kaggle_alzheimer_4class/inventory.csv` (M0's
-already-verified, committed inventory). Computes no new statistic beyond
-counting already-assigned `exact_cluster_id`/`near_dup_cluster_id` values.
-
-**Question answered:** how much redundant content does the benchmark
-corpus this project's L2 (duplicate-contamination) results are measured on
-actually contain, and how is it split between byte-identical and
-merely-similar copies?
-
-**Where it belongs:** Methods / Data section, alongside Table 1 (dataset
-characteristics) — this is the figure a reader needs before any L2 result
-(baseline comparison, structural detector validation) can be interpreted,
-since every one of those results is measuring sensitivity to exactly this
-structure.
+Counts the existing `exact_cluster_id` and `near_dup_cluster_id` values in
+`data/processed/kaggle_alzheimer_4class/inventory.csv` to show how much of
+the corpus is byte-identical or near-duplicate. This is the structure every
+L2 result is measured against.
 """
 
 from __future__ import annotations
@@ -46,7 +36,7 @@ def generate() -> None:
     colors = [COLORS["grey"], COLORS["sky_blue"], COLORS["vermillion"]]
     bars = ax.bar(categories, counts, color=colors)
     ax.set_yscale("log")
-    ax.set_ylim(top=total * 3)  # headroom for labels; linear scale here would make the small bars unreadable
+    ax.set_ylim(top=total * 3)  # headroom for labels
     ax.set_ylabel("Number of images (log scale)")
     ax.set_title(f"Image-level redundancy (N = {total:,})")
     for bar, count in zip(bars, counts):

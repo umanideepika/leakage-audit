@@ -1,10 +1,8 @@
-"""CLI entry point for M0: scan -> (duplicates, Kaggle only) -> validate ->
-write processed outputs -> print a manifest draft.
+"""Build the processed inventory for one dataset: scan, cluster duplicates
+(Kaggle only), validate, write outputs, and print a draft manifest entry.
 
     python -m leakaudit.data.build_inventory --dataset kaggle_alzheimer_4class
     python -m leakaudit.data.build_inventory --dataset oasis1
-
-No side effects on import: everything below runs only from `main()`.
 """
 
 from __future__ import annotations
@@ -39,11 +37,11 @@ def _write_csv(df: pd.DataFrame, path: Path) -> None:
 
 
 def _update_summary_row(root: Path, row: dict) -> None:
-    """Upsert this dataset's row in the shared cross-dataset summary table —
-    each dataset is ingested by a separate CLI invocation, so this must merge
-    rather than overwrite. Merges via a dict keyed by dataset_name rather than
-    `pd.concat`, so a column that's all-NA for one dataset (e.g. Kaggle has no
-    `n_groups`) never forces a cross-frame dtype inference.
+    """Insert or replace this dataset's row in the shared summary table.
+
+    Datasets are built in separate runs, so rows are merged. A dict keyed by
+    dataset_name is used instead of `pd.concat` to avoid dtype inference on
+    columns that are all-NA for one dataset (e.g. Kaggle has no `n_groups`).
     """
     summary_path = resolve(_SUMMARY_PATH_REL, root)
     rows_by_dataset: dict[str, dict] = {}
@@ -102,8 +100,8 @@ def build_kaggle(root: Path) -> tuple[ValidationReport, str]:
         dataset_name=cfg["dataset_name"],
         dataset_digest=digest,
         size_summary=f"{n} images across {inventory['class_label'].nunique()} classes: {class_counts}",
-        grouping_key="none — no patient identifier is derivable; undecidable for L3 (methodology §5, §8)",
-        temporal_key="none — no EXIF/date metadata present; out of scope for L4 (methodology §3)",
+        grouping_key="none: no patient identifier in the file metadata",
+        temporal_key="none: no EXIF/date metadata present",
         report=report,
         earliest_mtime=_earliest_mtime(raw_dir),
     )
@@ -152,11 +150,10 @@ def build_oasis(root: Path) -> tuple[ValidationReport, str]:
             f"{int(clinical['has_imaging'].sum())} with imaging)"
         ),
         grouping_key=(
-            "subject_id — derived from the session folder name, stripped of its _MRy suffix "
-            "(methodology §5 L3; a session identifier alone would conflate two sessions of one "
-            "subject — see scan_oasis.py's module docstring)"
+            "subject_id: session folder name without its _MRy suffix, so that two sessions "
+            "of one subject share a group"
         ),
-        temporal_key="none — no acquisition date field present; out of scope for L4 (methodology §3)",
+        temporal_key="none: no acquisition date field present",
         report=report,
         earliest_mtime=_earliest_mtime(raw_dir),
     )

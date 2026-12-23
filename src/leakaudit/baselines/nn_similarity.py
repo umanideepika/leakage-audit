@@ -1,25 +1,20 @@
-"""Identity-free leakage detector: nearest-train-neighbour similarity.
+"""Identity-free leakage detector based on nearest-train-neighbour similarity.
 
-The structural detector (`audits/structural.py`) needs a grouping key. Most
-public imaging benchmarks ship without one. This baseline needs none: if
-test images have near-copies (same patient's adjacent slices, augmented
-duplicates) in training, their nearest training neighbour in an embedding
-space is unusually close.
+The structural detector needs a grouping key, which most public imaging
+benchmarks lack. This one needs none: if test images have near-copies in
+training (adjacent slices of the same patient, augmented duplicates), their
+nearest training neighbour in embedding space is unusually close.
 
-  statistic(split) = mean over test images of max cosine similarity to any
-                     training image (embeddings L2-normalised)
-  threshold        = the `quantile` of that statistic over CLEAN calibration
-                     splits (group-respecting), so FPR ~ 1 - quantile by
-                     construction
+  statistic(split) = mean over test images of the max cosine similarity to
+                     any training image (L2-normalised embeddings)
+  threshold        = the `quantile` of that statistic over clean
+                     (group-respecting) calibration splits, so FPR is about
+                     1 - quantile
   verdict          = "leaky" iff statistic > threshold
 
-The threshold is calibrated on clean splits from seeds disjoint from the
-evaluation seeds. That is the held-out threshold-tuning the old
-anomaly-threshold baseline (`anomaly_threshold.py`) did not meet.
-
-It is a heuristic: a dataset whose distinct subjects look alike, or a
-leaky split whose leaked records are few, can fool it. That is exactly what
-the severity sweep in experiment 008 measures.
+Calibration seeds are disjoint from evaluation seeds. The detector can be
+fooled when distinct subjects look alike or when few records leak; experiment
+008 measures this across leakage severities.
 """
 
 from __future__ import annotations
@@ -29,8 +24,10 @@ import pandas as pd
 
 
 def nearest_train_similarity(embeddings: np.ndarray, fold: np.ndarray, batch: int = 2048) -> np.ndarray:
-    """Per test record: max cosine similarity to any train record.
-    `embeddings` must be L2-normalised rows; `fold` holds "train"/"test"."""
+    """Per test record, the max cosine similarity to any train record.
+
+    `embeddings` must have L2-normalised rows; `fold` holds "train"/"test".
+    """
     fold = np.asarray(fold)
     train, test = embeddings[fold == "train"], embeddings[fold == "test"]
     if len(train) == 0 or len(test) == 0:

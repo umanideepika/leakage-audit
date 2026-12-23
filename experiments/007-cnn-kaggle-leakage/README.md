@@ -1,6 +1,6 @@
-# 007 — CNN accuracy under naive vs subject-grouped splits on the Kaggle originals
+# 007: CNN accuracy under naive vs subject-grouped splits on the Kaggle originals
 
-**Question.** The Kaggle Alzheimer's papers report 95–99% CNN accuracy using record-level (slice-level) splits. Experiment 006 showed that such a split puts every test image's patient in training. Does that inflate CNN accuracy, and by how much, compared with a split that keeps patients apart?
+**Question.** Published studies on Kaggle Alzheimer's report 95–99% CNN accuracy using record-level (slice-level) splits. Experiment 006 showed that such a split puts every test image's patient in training. Does that inflate CNN accuracy, and by how much, compared with a split that keeps patients apart?
 
 **Hypothesis (recorded before the full run).** The leaky arm scores far higher on its own test fold than on unseen patients (large Δ_inf). The clean arm scores about the same on both. Under subject-level random labels, the leaky arm stays well above chance (it recognises patients) and the clean arm drops to chance.
 
@@ -13,7 +13,7 @@ A 1-seed, 1-epoch smoke run (not reported as a result) gave:
 - **Common held-out set (T).** 20% of subjects per class (41 after per-class rounding: 20/14/6/1), stratified by class, drawn once (seed 0), never trained on. Subject list: `outputs/007-cnn-kaggle-leakage/heldout_subjects.json`.
 - **Arms**, on the 159 working subjects, 5 seeds:
   - leak = random 80/20 image split
-  - clean = subject-grouped 80/20 split, **stratified by class** (`splits.stratified_grouped_split`). A class with a single working subject (ModerateDemented, 1 subject after the hold-out) stays in train. The first launch used an unstratified grouped split and crashed on seed 1, when the only Moderate subject landed in test; that run was discarded and not reported.
+  - clean = subject-grouped 80/20 split, **stratified by class** (`splits.stratified_grouped_split`). A class with a single working subject (ModerateDemented, 1 subject after the hold-out) stays in train. An unstratified grouped split fails on seeds where the only Moderate subject lands in test, which is why the split is stratified.
 - **Model.** ResNet-18, ImageNet-pretrained (torchvision); AdamW, lr 3e-4, weight decay 1e-4, batch 64, 8 epochs; no augmentation; identical recipe for both arms. No hyperparameter tuning on either arm.
 - **Metrics.**
   - Accuracy, macro-F1 and macro OvR AUROC on R (own test fold) and T (held-out subjects).

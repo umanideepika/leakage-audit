@@ -1,4 +1,4 @@
-# 006 — Kaggle subject (L3) leakage with recovered patient ids
+# 006: Kaggle subject (L3) leakage with recovered patient ids
 
 **Question.** Kaggle Alzheimer's distributes no patient id. Once subjects are recovered by cross-linking to OASIS-1 (decisions 0003, 0004), how much patient leakage do the splits used in practice contain?
 

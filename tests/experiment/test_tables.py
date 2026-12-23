@@ -35,7 +35,7 @@ def test_render_includes_a_row_per_result():
 
     table = render_markdown_table(results)
 
-    assert table.count("\n|") >= 2  # header separator + 2 data rows... at least
+    assert table.count("\n|") >= 2  # header separator plus at least 2 data rows
     assert "0.0" in table
     assert "0.5" in table
     assert "0.0500" in table  # delta_inf point estimate for severity 0.0

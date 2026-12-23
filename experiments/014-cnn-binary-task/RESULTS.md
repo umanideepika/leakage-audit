@@ -1,4 +1,4 @@
-# 014 — Results (2026-11-21)
+# 014: Results
 
 Source: `outputs/014-cnn-binary-task/metrics/{trials.csv,summary.csv,summary_subject_level.csv,mcnemar_heldout.csv}`; LaTeX: `tables/table19-cnn-binary-task.tex`. Log: `logs/014-cnn-binary-task/run.log`. 10 trainings, 3–11 min each on MPS.
 
@@ -28,8 +28,8 @@ Best epochs are 1-based. AUROC: leak R 0.999 / T 0.696; clean R 0.739 / T 0.731.
 3. Δ_deg ≈ 0: **holds at the subject level**, since the interval includes 0. McNemar hints that the naive model is slightly worse on new patients.
 
 **Reading.**
-- The "the models learn nothing anyway" objection is answered. On the binary task the honest pipeline is clearly above chance on unseen patients, and its own-fold estimate (0.676) matches its unseen-patient accuracy (0.666).
-- The naive pipeline reports 0.988 but delivers 0.628. That is an overstatement of 0.35, or 36 percentage points.
+- The "the models learn nothing anyway" objection is answered. On the binary task the subject-level pipeline is clearly above chance on unseen patients, and its own-fold estimate (0.676) matches its unseen-patient accuracy (0.666).
+- The naive pipeline reports 0.988 but delivers 0.628. That is a raw gap of 36 percentage points (Δ_inf = 0.350).
 
 **Caveats.**
 - 5 seeds.

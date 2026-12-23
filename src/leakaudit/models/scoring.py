@@ -1,10 +1,7 @@
-"""Score computation (methodology §6.7: "AUROC primary for binary
-classification, macro-F1 secondary ... for regression, RMSE ... R² secondary").
-Reuses scikit-learn's metric implementations directly rather than
-reimplementing them.
+"""Classification metrics: AUROC (primary) and macro-F1 (secondary).
 
-Only classification metrics are implemented here — neither real dataset in
-this project's benchmark supports a meaningful regression framing.
+Thin wrappers over scikit-learn. No regression metrics, since neither dataset
+supports a regression framing.
 """
 
 from __future__ import annotations

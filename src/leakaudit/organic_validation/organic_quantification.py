@@ -1,17 +1,9 @@
-"""Computes Δ_inf/Δ_deg/Δ_tot using *only* the literal split mechanism an
-organic (real, independently-documented) leakage case describes --
-`splits.strategies.random_split`/`grouped_split` (M2, unmodified) -- never
-`injection.arms.construct_arms`'s severity-parameterized synthetic
-injection (M3). This is what makes the resulting Δ estimate eligible to
-stand as organic evidence under methodology §7.4, which requires "a
-reproduction of the original pipeline," not an injected approximation of it.
+"""Δ_inf / Δ_deg / Δ_tot for an organic (real, documented) leakage case.
 
-Reuses M6's `experiment.arm_scoring.score_arm` and M4b's
-`evaluation.reporting.build_report` completely unmodified: neither function
-inspects where its `arm_fold` argument came from, so handing `score_arm` a
-`random_split`/`grouped_split` fold instead of a `construct_arms`
-`InjectedSplit.fold` required no change to either module -- this file is
-new orchestration code, not a framework change.
+The leaky arm is a plain `random_split` and the clean arm a `grouped_split`,
+reproducing the original pipeline's split instead of using the synthetic
+severity injection in `injection.arms`. Scoring and reporting reuse
+`experiment.arm_scoring.score_arm` and `evaluation.reporting.build_report`.
 """
 
 from __future__ import annotations
@@ -24,7 +16,7 @@ from leakaudit.evaluation.group_bootstrap import group_bootstrap_deltas
 from leakaudit.experiment.arm_scoring import score_arm, score_arm_with_predictions
 from leakaudit.splits.strategies import grouped_split, random_split
 
-_MIN_SUCCESSFUL_SEEDS = 2  # a bootstrap interval needs at least 2 points to be meaningful -- matches cell_runner.py
+_MIN_SUCCESSFUL_SEEDS = 2  # a bootstrap interval needs at least 2 points (as in cell_runner.py)
 
 
 def run_organic_quantification(
@@ -48,12 +40,11 @@ def run_organic_quantification(
     group_col: str | None = None,
     group_bootstrap_resamples: int = 2000,
 ) -> tuple:
-    """Returns `(report_or_none, failed_seeds)`. `report_or_none` is `None`
-    if fewer than `_MIN_SUCCESSFUL_SEEDS` seeds produced a usable score
-    (e.g. a single-class test fold, which AUROC leaves undefined) --
-    matching `cell_runner.run_quantification_cell`'s own failure-reporting
-    convention, reused here in spirit since this function is that runner's
-    organic-split counterpart, not a call to it.
+    """Return `(report_or_none, failed_seeds)`.
+
+    The report is `None` if fewer than `_MIN_SUCCESSFUL_SEEDS` seeds gave a
+    usable score (for example, a single-class test fold leaves AUROC
+    undefined), following `cell_runner.run_quantification_cell`.
 
     With `group_col` set (AUROC only), per-record predictions are kept and
     the return value is `(report_or_none, failed_seeds, group_result_or_none,
@@ -108,7 +99,7 @@ def run_organic_quantification(
     report: QuantificationReport = build_report(
         dataset_name=dataset_name,
         leakage_type=leakage_type,
-        severity="organic",  # not a synthetic severity -- see module docstring
+        severity="organic",  # not a synthetic severity
         r_leak=np.array(r_leak),
         r_clean=np.array(r_clean),
         t_leak=np.array(t_leak),

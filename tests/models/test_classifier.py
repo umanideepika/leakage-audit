@@ -61,10 +61,8 @@ def test_same_seed_gives_identical_fitted_coefficients():
 
 @pytest.mark.parametrize("model_cls", [LinearSVMModel, RandomForestModel])
 class TestOtherModelFamiliesShareLogisticRegressionsContract:
-    """Both new model families must satisfy the exact same
-    fit/predict/predict_proba/classes_ contract `models.pipeline` already
-    relies on for `LogisticRegressionModel` -- that contract, not any one
-    family's internals, is what the rest of the pipeline is written against.
+    """Each model family must follow the fit/predict/predict_proba/classes_ contract
+    that `models.pipeline` relies on for `LogisticRegressionModel`.
     """
 
     def test_fits_and_predicts_correctly_on_trivially_separable_data(self, model_cls):

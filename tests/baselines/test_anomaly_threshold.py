@@ -40,10 +40,8 @@ def test_flags_leaky_when_score_exceeds_threshold():
 
 
 def test_flags_clean_when_score_does_not_exceed_threshold():
-    # AUROC is bounded at 1.0, so a threshold test needs data that does NOT
-    # achieve perfect separation -- otherwise no threshold below 1.0 could
-    # ever be "not exceeded". Overlapping classes keep AUROC in a real,
-    # sub-ceiling range instead.
+    # AUROC is capped at 1.0, so this test needs overlapping classes. With perfect
+    # separation every threshold below 1.0 would be exceeded.
     rng = np.random.default_rng(0)
     n = 60
     x = np.concatenate([rng.normal(-0.3, 1.0, n // 2), rng.normal(0.3, 1.0, n - n // 2)])
@@ -68,12 +66,10 @@ def test_flags_clean_when_score_does_not_exceed_threshold():
 
 
 def test_is_blind_to_split_structure_unlike_the_real_detector():
-    # The defining gap versus audit_structural_split: this baseline judges
-    # only the resulting score, not whether the split respects any entity.
-    # A "clean" (group-respecting) split and a "leaky" (group-crossing) split
-    # over the SAME well-separated feature distribution get the SAME verdict
-    # here, because both produce a high score -- the real detector would
-    # distinguish them; this one cannot.
+    # The gap versus audit_structural_split: this baseline judges only the score, not
+    # whether the split respects any entity. A group-respecting split and a
+    # group-crossing split of the same separable data get the same verdict here because
+    # both score high.
     feature_table = _separable_feature_table(n=80, seed=1)
     grouped_looking_split = _interleaved_split(feature_table)  # stands in for "some split"
     detector = make_anomaly_threshold_detector(
@@ -89,8 +85,7 @@ def test_is_blind_to_split_structure_unlike_the_real_detector():
 
     result = detector(pd.DataFrame({"image_uid": feature_table["id"]}), grouped_looking_split, "L3")
 
-    # verdict depends only on the achieved score, never on group_id at all --
-    # confirmed by the fact this call never even reads a group_id column.
+    # the verdict depends only on the score; group_id is never read
     assert result.verdict in {"leaky", "clean"}
     assert result.n_groups == 0  # this baseline never computes groups
 

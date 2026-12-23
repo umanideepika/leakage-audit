@@ -1,28 +1,13 @@
-"""CLI entry point: runs M6's existing quantification pipeline
-(`cell_runner.run_quantification_cell`, unmodified) once per model family,
-over the same dataset, splits, `D_ref`, and severities `run_experiment.py`
-already uses for `experiments/002-subject-wise-split/` — extending that
-experiment across model families rather than replacing or redesigning it.
+"""Run the OASIS-1 L3 quantification once per model family (logistic
+regression, linear SVM, random forest) on the same splits, D_ref, and
+severities as experiment 002.
 
     python -m leakaudit.experiment.run_multi_model_comparison \\
         --config configs/experiment/004-multi-model-comparison.yaml
 
-Every module this script calls is reused exactly as M0-M6 built it:
-`oasis_l3_data` (M6), `cell_runner`/`arm_scoring` (M6), `construct_arms` (M3),
-`StandardScaler` (M5), `tables.render_markdown_table` (M6), and
-`audits.validate_detector.run_detector_validation` (M2) for the detection
-comparison. The only new code is the three `models.classifier` model
-classes (an additive use of that module's existing `model_factory`
-extension point) and this orchestration script itself.
-
-**Detection results are computed once, not once per model.**
-`audit_structural_split` (M2) verdicts a split from `group_id` alone; it
-never fits a model. Running it separately per model family would just
-repeat an identical result three times and imply a dependency that does not
-exist — the multi-model analysis in RESULTS.md explains why this is itself
-a finding, not an oversight.
-
-No side effects on import: everything below runs only from `main()`.
+Detection is computed once rather than per model: the structural detector
+judges a split from `group_id` alone and never fits a model, so its result
+does not depend on the model family.
 """
 
 from __future__ import annotations
@@ -44,8 +29,8 @@ from leakaudit.experiment.run_experiment import _add_group_bootstrap_columns
 
 
 def _with_group_bootstrap(result, cfg):
-    """Subject-level intervals computed after timing, so runtime reflects
-    model fitting only."""
+    """Add subject-level intervals after timing, so runtime covers model
+    fitting only."""
     if result.predictions is None or result.n_seeds_succeeded < 2:
         return result
     try:
@@ -100,13 +85,13 @@ def _load_oasis_inputs(root: Path):
     clinical = pd.read_csv(processed_dir / "clinical_metadata.csv")
     d_ref_path = resolve("data/processed/splits/oasis1/d_ref_partition.csv", root)
     if not d_ref_path.is_file():
-        raise FileNotFoundError(f"{d_ref_path} not found -- run M4a first")
+        raise FileNotFoundError(f"{d_ref_path} not found; build the reference set first")
     d_ref_partition = pd.read_csv(d_ref_path)
     return registry, clinical, d_ref_partition
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run M6's quantification pipeline across model families.")
+    parser = argparse.ArgumentParser(description="Run the quantification pipeline across model families.")
     parser.add_argument("--config", required=True, help="Path to a configs/experiment/*.yaml file")
     args = parser.parse_args()
 
@@ -142,7 +127,7 @@ def main() -> None:
     git_commit = _git_commit(root)
     out_dir = resolve(f"outputs/{cfg['experiment_id']}", root)
 
-    # -- Detection results: computed once, shared across all models (see module docstring) --
+    # Detection: model-independent, computed once.
     detector_report = run_detector_validation(
         registry_working_set, cfg["dataset_name"], cfg["leakage_type"], cfg["seeds"], cfg["test_fraction"]
     )
@@ -164,7 +149,7 @@ def main() -> None:
     )
     _write_csv(detector_df, out_dir / "metrics" / "detector_outputs.csv")
 
-    # -- Quantification: one severity sweep per model family --
+    # Quantification: one severity sweep per model family.
     results_by_model: dict = {}
     runtime_rows: list = []
     all_metrics_rows = []
@@ -250,7 +235,7 @@ def main() -> None:
     _write_csv(pd.concat(all_metrics_rows, ignore_index=True), out_dir / "metrics" / "quantification_by_model.csv")
     _write_csv(pd.DataFrame(runtime_rows), out_dir / "metrics" / "runtime.csv")
 
-    # -- Combined comparison table --
+    # Combined comparison table.
     comparison_lines = [
         "| Model | Severity | Δ_inf (95% CI) | Δ_deg (95% CI) | Δ_tot (95% CI) | s/seed |",
         "|---|---|---|---|---|---|",
@@ -285,14 +270,14 @@ def main() -> None:
     )
     (out_dir / "tables" / "detector_outputs.md").write_text(detector_table)
 
-    # -- Figures --
+    # Figures.
     figures_dir = out_dir / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
     plot_delta_inf_by_model(results_by_model, figures_dir / "delta_inf_by_model.png")
     plot_delta_comparison_bars(results_by_model, severity=1.0, out_path=figures_dir / "delta_comparison_severity1.png")
     plot_runtime_comparison(runtime_rows, figures_dir / "runtime_by_model.png")
 
-    # -- Provenance --
+    # Provenance.
     resolved = dict(cfg)
     resolved["git_commit"] = git_commit
     out_dir.mkdir(parents=True, exist_ok=True)

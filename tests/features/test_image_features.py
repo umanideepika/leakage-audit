@@ -19,8 +19,8 @@ def test_extract_pixel_features_on_a_solid_color_image(tmp_path):
 
 
 def test_extract_pixel_features_on_a_known_two_tone_image(tmp_path):
-    # Half the pixels at 0, half at 255 -- mean and std are exactly computable
-    # for the uncompressed array; JPEG is lossy, so allow a small tolerance.
+    # Half the pixels are 0 and half 255, so mean and std are known exactly. JPEG is
+    # lossy, so allow a small tolerance.
     arr = np.zeros((10, 10), dtype=np.uint8)
     arr[:5, :] = 255
     path = tmp_path / "two_tone.jpg"

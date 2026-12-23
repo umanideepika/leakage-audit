@@ -1,12 +1,10 @@
-"""CLI entry point: read an M1 identity registry, construct and validate its
-D_ref partition (methodology §6.1), commit the indices to
-`data/processed/splits/<dataset>/` — the one path `.gitignore` allow-lists
-under `data/processed/`, since methodology §10.1 requires these indices be
-committed: "A result whose D_ref cannot be reconstructed is void."
+"""Build and validate a dataset's D_ref partition.
 
     python -m leakaudit.reference_set.build_reference_set --dataset oasis1
 
-No side effects on import: everything below runs only from `main()`.
+The partition is written to `data/processed/splits/<dataset>/`, the one
+folder under `data/processed/` that is tracked in git, so D_ref can always be
+reconstructed.
 """
 
 from __future__ import annotations
@@ -26,7 +24,7 @@ from leakaudit.reference_set.validate_reference_set import validate_reference_se
 from leakaudit.utils.config import load_yaml
 from leakaudit.utils.paths import find_repo_root, resolve
 
-_SEED = 0  # the reference set is constructed once; this is the record of that choice
+_SEED = 0  # D_ref is built once, with this seed
 _SPLITS_DIR_REL = "data/processed/splits"
 
 
@@ -41,7 +39,7 @@ def _load_registry(root: Path, dataset_name: str) -> tuple[pd.DataFrame, Path]:
     path = processed_dir / "identity_registry.csv"
     if not path.is_file():
         raise FileNotFoundError(
-            f"{path} not found — run M1 first: "
+            f"{path} not found; build the identity registry first: "
             f"python -m leakaudit.identity.build_identity --dataset {dataset_name}"
         )
     return pd.read_csv(path), processed_dir
@@ -57,13 +55,8 @@ def _write_outputs(
     processed_dir: Path,
     splits_dir: Path,
 ) -> None:
-    """Writes the (gitignored) diagnostic report unconditionally -- same as
-    M0-M3's pattern of surfacing full diagnostics before raising. The
-    committed partition file lives at the one path in this repo meant to
-    hold trustworthy, git-tracked ground truth (methodology §10.1: "a result
-    whose D_ref cannot be reconstructed is void"), so it is written only
-    when validation actually passed -- never written, and never overwriting
-    a prior good one, on a failed run.
+    """Always write the diagnostic report; write the tracked partition file
+    only if validation passed, so a failed run never overwrites a good one.
     """
     _write_csv(report.to_frame(), processed_dir / "d_ref_validation_report.csv")
 
@@ -79,7 +72,7 @@ def _write_outputs(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Construct the M4 D_ref reference-set partition.")
+    parser = argparse.ArgumentParser(description="Construct the D_ref reference-set partition.")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--d-ref-fraction", type=float, default=DEFAULT_D_REF_FRACTION)
     parser.add_argument("--seed", type=int, default=_SEED)

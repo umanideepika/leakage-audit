@@ -1,6 +1,5 @@
-"""Experiment 003, slice-selection sensitivity: is the Yagis-style accuracy
-inflation an artifact of the (documented but arbitrary) slice count and
-range used by `slice_extraction.py`?
+"""Experiment 003, slice-selection sensitivity: does the accuracy inflation
+depend on the slice count and range chosen in `slice_extraction.py`?
 
 Re-builds the slice dataset under several (range, count) settings, each in
 its own interim folder, and repeats 003's accuracy comparison (subject-level

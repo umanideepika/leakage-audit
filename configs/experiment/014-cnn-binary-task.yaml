@@ -1,5 +1,5 @@
-# 014: 013 (strong recipe, same held-out subjects, same splits) on the binary task
-# NonDemented vs Demented (any CDR > 0), to show what an honest split can learn.
+# 013 (strong recipe, same held-out subjects and splits) on the binary task
+# NonDemented vs Demented (any CDR > 0), to measure what a subject-wise split can learn.
 experiment_id: 014-cnn-binary-task
 dataset_name: kaggle_alzheimer_4class
 corpus: originals

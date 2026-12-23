@@ -1,20 +1,19 @@
-"""Identity-free leakage check of a folder-structured benchmark's *shipped*
-split (experiment 009, step 2): is the shipped test set closer to the
-training set than a split that keeps near-duplicate groups apart?
+"""Experiment 009, step 2: identity-free check of a folder benchmark's
+shipped split. Is the shipped test set closer to training than a split that
+keeps near-duplicate groups apart?
 
-Needs `folder_duplicate_audit` output (`images.csv` with `split` and
-`near_group`). Without patient ids, near-duplicate groups stand in for
-groups when calibrating:
+Reads `folder_duplicate_audit` output (`images.csv` with `split` and
+`near_group`). With no patient ids, near-duplicate groups serve as the groups:
 
-  calibration  S re-splits that keep every near_group whole, with the
-               shipped test fraction -> distribution of the
+  calibration  re-splits that keep every near_group whole, at the shipped
+               test fraction; gives the null distribution of the
                nearest-train-similarity statistic
-  shipped      the statistic of the split the dataset ships with
-  random       S record-level random re-splits (naive practice)
+  shipped      the statistic for the split the dataset ships with
+  random       record-level random re-splits (naive practice)
 
-The shipped split's percentile within the calibration distribution is the
-evidence: far above it means the shipped test set holds near-copies of
-training images beyond what a group-respecting split would contain.
+A shipped statistic far above the calibration distribution means the test set
+contains near-copies of training images beyond what a group-respecting split
+would.
 """
 
 from __future__ import annotations

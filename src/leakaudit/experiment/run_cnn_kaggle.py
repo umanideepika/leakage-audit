@@ -1,33 +1,32 @@
 """Experiment 007: does patient leakage inflate CNN accuracy on the Kaggle
-Alzheimer's benchmark, in the setting of the papers that report 95-99%?
+Alzheimer's benchmark, where published papers report 95-99%?
 
-Data: the 6,400 176x208 originals, each with its recovered OASIS-1 subject
-(decision 0003). 200 subjects x 32 slices.
+Data: the 6,400 176x208 originals with recovered OASIS-1 subjects
+(decision 0003), 200 subjects x 32 slices.
 
 Design:
-  held-out  20% of subjects (stratified by class, seed fixed), never trained
-            on by any model: the common test set T, playing D_ref's role
+  held-out  20% of subjects (class-stratified, fixed seed), never trained on:
+            the shared test set T, in the role of D_ref
   per seed, on the remaining subjects:
-    leak    naive record-level random 80/20 split (what papers do)
+    leak    record-level random 80/20 split, as in published pipelines
     clean   subject-grouped 80/20 split
-  each arm: ResNet-18 (identical recipe), scored on its own test fold (R)
+  each arm: ResNet-18 with the same recipe, scored on its own test fold (R)
             and on the held-out subjects (T)
-  label control (optional): every subject gets one random class shared by
-            all its slices. A naive split can still score far above chance
-            by recognising patients; a grouped split cannot.
+  label control (optional): each subject gets one random class for all its
+            slices. A naive split can still beat chance by recognising
+            patients; a grouped split cannot.
 
-Config variants (same driver, same held-out subjects):
-  cnn.arch  resnet18 (007) or efficientnet_b0 (010): architecture check
-  corpus    originals (007, 010) or full (011): train on the whole 44k
-            corpus (originals + augmented copies), as many papers do. Only
-            images with a recovered subject can be placed in a grouped split,
-            so unresolved images are excluded from both arms, and every image
-            of a held-out subject is excluded from training. T is always the
-            held-out subjects' originals, so T is identical across 007/010/011.
+Config variants (same held-out subjects):
+  cnn.arch  resnet18 (007) or efficientnet_b0 (010)
+  corpus    originals (007, 010) or full (011): train on the whole 44k corpus
+            (originals and augmented copies), as many papers do. Images
+            without a recovered subject are excluded from both arms, and no
+            image of a held-out subject is used for training. T is always the
+            held-out subjects' originals, so it is the same across 007/010/011.
 
-Reported per seed and arm: accuracy, macro-F1, macro one-vs-rest AUROC on R
-and T; per seed: Delta_inf / Delta_deg / Delta_tot on accuracy (the existing
-estimator) and an exact McNemar test of leak vs clean on the shared T.
+Reported per seed and arm: accuracy, macro-F1, and macro one-vs-rest AUROC on
+R and T. Per seed: Delta_inf, Delta_deg, Delta_tot on accuracy and an exact
+McNemar test of leak vs clean on T.
 """
 
 from __future__ import annotations
@@ -53,8 +52,8 @@ from leakaudit.utils.paths import find_repo_root, resolve
 
 
 def stratified_subject_holdout(subject_class: pd.Series, fraction: float, seed: int) -> set:
-    """Pick `fraction` of subjects per class (at least 1 where a class has
-    >= 2 subjects, so every class is represented on both sides)."""
+    """Pick `fraction` of subjects per class, at least one (and not all) when a
+    class has two or more subjects, so every class appears on both sides."""
     rng = np.random.default_rng(seed)
     held = set()
     for cls in sorted(subject_class.unique()):
@@ -67,8 +66,8 @@ def stratified_subject_holdout(subject_class: pd.Series, fraction: float, seed: 
 
 
 def subject_random_labels(subject_class: pd.Series, seed: int) -> pd.Series:
-    """One random class per subject, preserving the class frequencies of
-    subjects (a permutation of the subject labels)."""
+    """One random class per subject: a permutation of the subject labels, so
+    class frequencies are preserved."""
     rng = np.random.default_rng(seed)
     return pd.Series(rng.permutation(subject_class.to_numpy()), index=subject_class.index)
 
@@ -132,8 +131,8 @@ def load_full_corpus(root: Path, original_kinds: list[str], size_wh: tuple[int, 
     counts = {"n_corpus": len(meta), "n_unresolved_excluded": int(meta["subject_id"].isna().sum())}
     meta = meta[meta["subject_id"].notna()].copy()
     meta["is_original"] = meta["filename_kind"].isin(original_kinds)
-    # A copy whose label disagrees with its subject's originals has a wrong subject
-    # assignment (or a label error); either way it cannot be placed, so treat it as unresolved.
+    # A copy whose label disagrees with its subject's originals has a wrong
+    # subject assignment or a label error; treat it as unresolved.
     subject_label = meta[meta["is_original"]].drop_duplicates("subject_id").set_index("subject_id")["class_label"]
     conflict = ~meta["is_original"] & (meta["subject_id"].map(subject_label) != meta["class_label"])
     counts["n_label_conflict_excluded"] = int(conflict.sum())
@@ -151,10 +150,12 @@ def load_full_corpus(root: Path, original_kinds: list[str], size_wh: tuple[int, 
 
 
 def slice_groups(root: Path, image_uids: pd.Series) -> pd.Series:
-    """Group id per image for the slice-grouped arm: its OASIS-1 slice
-    ("<subject>@<z>", from `audits.kaggle_leak_mechanism.slice_keys`), or, where
-    the slice is unknown, its near-duplicate cluster, so that copies are never
-    split from each other even when their slice cannot be determined."""
+    """Group id per image for the slice-grouped arm.
+
+    The group is the OASIS-1 slice ("<subject>@<z>", from
+    `audits.kaggle_leak_mechanism.slice_keys`), or the near-duplicate cluster
+    when the slice is unknown, so copies always stay together.
+    """
     from leakaudit.audits.kaggle_leak_mechanism import slice_keys
 
     kcfg = load_yaml(resolve("configs/data/kaggle_alzheimer_4class.yaml", root))
@@ -175,8 +176,9 @@ def slice_groups(root: Path, image_uids: pd.Series) -> pd.Series:
 
 def _arm_split(arm: str, uids: pd.Series, subjects: pd.Series, slices: pd.Series | None,
                cls: pd.Series, seed: int, fraction: float) -> pd.Series:
-    """train/test fold per image uid for one arm: image-level (leak), slice-grouped
-    (slice) or subject-grouped (clean); grouped arms are class-stratified."""
+    """Train/test fold per image uid for one arm: image-level (leak),
+    slice-grouped (slice) or subject-grouped (clean). Grouped arms are
+    class-stratified."""
     if arm == "leak":
         return random_split(uids.tolist(), seed, fraction)
     groups = subjects if arm == "clean" else slices
@@ -326,9 +328,9 @@ def _summarize(trials: pd.DataFrame, bootstrap_seed: int) -> pd.DataFrame:
 
 
 def subject_level_summary(out_dir: Path, bootstrap_seed: int = 0, n_resamples: int = 2000) -> pd.DataFrame:
-    """Subject-level (group) BCa intervals for the accuracy deltas, from the
-    saved per-image prediction files: subjects are resampled (shared across
-    seeds and arms), not only seeds."""
+    """Subject-level BCa intervals for the accuracy deltas, computed from the
+    saved per-image predictions. Subjects are resampled jointly across seeds
+    and arms."""
     from leakaudit.evaluation.group_bootstrap import group_bootstrap_deltas
 
     files = sorted((out_dir / "predictions").glob("*.csv"))
@@ -360,8 +362,8 @@ def subject_level_summary(out_dir: Path, bootstrap_seed: int = 0, n_resamples: i
 def write_table(out_dir: Path, table_file: str = "table9-cnn-kaggle-leakage.tex",
                 model_name: str = "ResNet-18", corpus_desc: str = "the 6{,}400 Kaggle Alzheimer's originals",
                 label: str = "tab:cnn-kaggle-leakage", split_unit: str = "slice") -> Path:
-    """LaTeX table for the paper from metrics/trials.csv and
-    metrics/summary_subject_level.csv (no hand-typed numbers)."""
+    """Write a LaTeX results table generated from metrics/trials.csv and
+    metrics/summary_subject_level.csv."""
     m = out_dir / "metrics"
     t = pd.read_csv(m / "trials.csv", dtype={"label_mode": str})
     s = pd.read_csv(m / "summary_subject_level.csv", dtype={"label_mode": str}).set_index("label_mode")

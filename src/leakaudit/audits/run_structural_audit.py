@@ -1,18 +1,13 @@
-"""CLI entry point for M2: read M1's identity registries, validate the
-structural detector on real data via positive/negative controls (methodology
-§7.2), write results.
+"""Validate the structural detector on real data with positive and negative
+controls, reading the identity registries built by `leakaudit.identity`.
 
     python -m leakaudit.audits.run_structural_audit
 
-Runs all four (dataset, leakage_type) combinations the frozen methodology's
-own dataset-role assignment implies: OASIS-1 is the L3 benchmark and Kaggle
-the L2 benchmark (§5, §6.5). The other two combinations — L2 on OASIS (no
-duplicate-cluster structure was ever built for it in M0) and L3 on Kaggle (no
-patient identifier exists, per §5/§8) — are run anyway, deliberately, as a
-live check that the detector's `undecidable` guard actually fires on real
-data rather than only in synthetic tests.
-
-No side effects on import: everything below runs only from `main()`.
+Runs all four (dataset, leakage type) pairs. OASIS-1 is the L3 benchmark and
+Kaggle the L2 benchmark. The other two pairs (L2 on OASIS, which has no
+duplicate clusters, and L3 on Kaggle, which has no patient ids in the
+registry) are included to check that the `undecidable` guard fires on real
+data.
 """
 
 from __future__ import annotations
@@ -25,7 +20,7 @@ from leakaudit.audits.validate_detector import run_detector_validation
 from leakaudit.utils.config import load_yaml
 from leakaudit.utils.paths import find_repo_root, resolve
 
-_SEEDS = list(range(20))  # matches the 20-seeds-per-cell convention fixed in methodology §6.6
+_SEEDS = list(range(20))  # 20 seeds per cell, as in docs/methodology.md
 _TEST_FRACTION = 0.2
 _SUMMARY_PATH_REL = "data/processed/detector_validation_summary.csv"
 
@@ -48,7 +43,7 @@ def _load_registry(root: Path, dataset_name: str) -> tuple[pd.DataFrame, Path]:
     path = processed_dir / "identity_registry.csv"
     if not path.is_file():
         raise FileNotFoundError(
-            f"{path} not found — run M1 first: "
+            f"{path} not found; build the identity registry first: "
             f"python -m leakaudit.identity.build_identity --dataset {dataset_name}"
         )
     return pd.read_csv(path), processed_dir

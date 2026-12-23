@@ -1,4 +1,4 @@
-# 007 on the full 44k corpus (originals + augmented copies), as many papers train.
+# 007 on the full 44k corpus (originals and augmented copies), the setting most published work trains on.
 experiment_id: 011-cnn-kaggle-full-corpus
 dataset_name: kaggle_alzheimer_4class
 corpus: full
@@ -8,7 +8,7 @@ holdout_fraction: 0.2   # drawn from the originals -> the same 41 held-out subje
 holdout_seed: 0
 test_fraction: 0.2
 seeds: [0, 1, 2, 3, 4]
-random_label_control: false   # compute budget: ~5x the images of 007
+random_label_control: false   # skipped for compute: ~5x the images of 007
 bootstrap_seed: 0
 cnn:
   arch: resnet18

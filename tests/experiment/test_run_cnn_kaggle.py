@@ -224,7 +224,7 @@ def test_slice_arm_keeps_every_slice_group_on_one_side():
     sides = pd.DataFrame({"slice": slices.to_numpy(), "fold": fold.reindex(uids).to_numpy()})
     assert (sides.groupby("slice")["fold"].nunique() == 1).all()
     by_subject = pd.DataFrame({"s": subjects.to_numpy(), "fold": sides["fold"]}).groupby("s")["fold"].nunique()
-    assert (by_subject > 1).any()  # patients do cross: that is the point of this arm
+    assert (by_subject > 1).any()  # patients can cross in this arm
 
 
 def test_decomposition_components_sum_to_total():

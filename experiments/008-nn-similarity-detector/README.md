@@ -1,4 +1,4 @@
-# 008 — Identity-free leakage detection (nearest-train-neighbour similarity)
+# 008: Identity-free leakage detection (nearest-train-neighbour similarity)
 
 **Question.** Most public imaging benchmarks ship without patient ids. Can patient (L3) leakage be detected without them, and how does that compare with the structural detector, which needs recovered ids?
 

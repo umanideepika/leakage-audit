@@ -18,11 +18,8 @@ def _separable_binary_frame(n=100, seed=0):
 
 
 def _split(frame, test_fraction=0.3, seed=0):
-    # Shuffle before slicing: the synthetic frames below concatenate rows by
-    # class, so a positional split without shuffling would put an entire
-    # class only on one side -- exactly the single-class-test-set case
-    # compute_auroc is designed to reject, which is a bug in this test
-    # helper to avoid, not a case to route around in production code.
+    # Shuffle before slicing: the frames below are ordered by class, so a positional
+    # split would leave a single-class test set, which compute_auroc rejects.
     shuffled = frame.sample(frac=1.0, random_state=seed).reset_index(drop=True)
     n_test = int(len(shuffled) * test_fraction)
     return shuffled.iloc[n_test:].reset_index(drop=True), shuffled.iloc[:n_test].reset_index(drop=True)
@@ -68,11 +65,9 @@ def test_macro_f1_metric_end_to_end_on_multiclass_data():
 
 
 def test_transform_is_fit_on_train_only_not_train_plus_test():
-    # Construct train/test with deliberately different distributions, so
-    # fitting the scaler on train+test combined (the L1 mistake) would
-    # produce measurably different standardized features -- and therefore a
-    # different score -- than fitting on train alone. Confirms fit_and_score
-    # actually respects the fit/apply split, not just that it runs.
+    # Train and test have different distributions, so fitting the scaler on train+test
+    # (the L1 mistake) gives different features, and a different score, than fitting on
+    # train alone.
     train = pd.DataFrame({"id": [f"tr{i}" for i in range(20)], "x": np.full(20, 0.0), "label": [0, 1] * 10})
     test = pd.DataFrame({"id": [f"te{i}" for i in range(20)], "x": np.full(20, 100.0), "label": [0, 1] * 10})
 
@@ -82,12 +77,10 @@ def test_transform_is_fit_on_train_only_not_train_plus_test():
     leaky_transform = StandardScaler(feature_cols=("x",)).fit(pd.concat([train, test]), "id")
     leaky_test_features = leaky_transform.apply(test)["x"].to_numpy()
 
-    # If these were equal, fitting on train+test vs train-only would be
-    # indistinguishable, and this test wouldn't be able to detect the bug it
-    # exists to catch.
+    # If these were equal, the test could not tell the two fits apart.
     assert not np.allclose(correct_test_features, leaky_test_features)
 
-    # fit_and_score must produce the CORRECT (train-only-fit) result.
+    # fit_and_score must give the train-only result.
     score = fit_and_score(
         transform=StandardScaler(feature_cols=("x",)),
         model_factory=lambda: LogisticRegressionModel(seed=0),
@@ -98,10 +91,8 @@ def test_transform_is_fit_on_train_only_not_train_plus_test():
         metric="auroc",
         positive_label=1,
     )
-    # With train fit only on x=0.0 (std=1.0 fallback) and test all x=100.0,
-    # every test feature standardizes to the same large constant regardless
-    # of label -- the model has no signal, so AUROC must be ~0.5, not the
-    # near-1.0 a fit-scope leak might otherwise produce by accident.
+    # Train is all x=0.0 (std falls back to 1.0) and test is all x=100.0, so every test
+    # feature standardizes to the same constant regardless of label. AUROC must be ~0.5.
     assert 0.3 < score < 0.7
 
 
@@ -127,8 +118,8 @@ def test_fit_pipeline_then_score_pipeline_matches_fit_and_score():
 
 
 def test_score_pipeline_can_score_the_same_fit_against_two_different_test_sets():
-    # The whole reason fit/score were split apart: R (own test fold) and T
-    # (D_ref) must come from the SAME fit, never a separate refit per score.
+    # R (own test fold) and T (D_ref) must come from the same fit, with no refit per
+    # score.
     frame = _separable_binary_frame()
     train, test_a = _split(frame, test_fraction=0.2)
     _, test_b = _split(frame, test_fraction=0.2, seed=1)
@@ -138,8 +129,7 @@ def test_score_pipeline_can_score_the_same_fit_against_two_different_test_sets()
     score_a = score_pipeline(fitted, test_a, "label", metric="auroc", positive_label=1)
     score_b = score_pipeline(fitted, test_b, "label", metric="auroc", positive_label=1)
 
-    # Both should reflect the same fitted model on separable data -- both
-    # near-perfect, and computed without refitting between calls.
+    # Both come from the same fitted model on separable data, so both are near perfect.
     assert score_a > 0.9
     assert score_b > 0.9
 

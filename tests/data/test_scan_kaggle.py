@@ -85,7 +85,7 @@ def test_scan_kaggle_raises_on_missing_class_folder(tmp_path):
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir()
     (raw_dir / "NonDemented").mkdir()
-    # MildDemented folder deliberately absent
+    # MildDemented folder is left out
 
     config = KaggleScanConfig("kaggle_test", raw_dir, CLASS_LABELS)
 

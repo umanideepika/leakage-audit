@@ -1,15 +1,9 @@
-"""Minimal reader for the Analyze 7.5 format (paired `.hdr` + `.img` files)
-that OASIS-1's raw MPRAGE acquisitions ship in. No dependency already in this
-project (numpy/pandas/pillow/pyyaml/openpyxl/imagehash/scipy/scikit-learn)
-reads this format, and pulling in a full neuroimaging library (nibabel) for
-one reproduction's slice extraction was judged disproportionate: the format
-is a short, fixed 348-byte header followed by a raw binary voxel array,
-fully within reach of the standard library's `struct` plus `numpy`.
+"""Minimal reader for Analyze 7.5 volumes (paired `.hdr` + `.img` files).
 
-Verified empirically against this repository's actual files (see
-`tests/reproductions/yagis2021/test_analyze_format.py` and the reproduction's
-README): OASIS-1's raw acquisitions are big-endian, `sizeof_hdr=348`,
-`datatype=4` (DT_SIGNED_SHORT / int16), dims (256, 256, 128).
+OASIS-1 ships its MPRAGE scans in this format. The format is a fixed
+348-byte header followed by raw voxels, so `struct` and numpy are enough and
+nibabel is not needed. OASIS-1 raw scans are big-endian, `datatype=4`
+(int16), with dims (256, 256, 128).
 """
 
 from __future__ import annotations
@@ -75,8 +69,7 @@ def load_analyze_volume(img_path: Path) -> AnalyzeVolume:
     if flat.size != expected:
         raise ValueError(f"{img_path}: expected {expected} voxels ({nx}x{ny}x{nz}), read {flat.size}")
 
-    # Analyze 7.5 stores voxels with x fastest-varying, then y, then z --
-    # equivalent to Fortran-order reshape onto (nx, ny, nz).
+    # x varies fastest, then y, then z: a Fortran-order reshape.
     volume = flat.reshape((nx, ny, nz), order="F")
     voxel_dims = (float(header["pixdim"][1]), float(header["pixdim"][2]), float(header["pixdim"][3]))
     return AnalyzeVolume(data=volume, voxel_dims=voxel_dims)

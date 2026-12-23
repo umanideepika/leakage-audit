@@ -1,26 +1,17 @@
 # Overview of leakage scenarios in supervised machine learning
 
 - **Citation key:** sasse2025leakage
-- **Venue / Year:** Journal of Big Data / **2025** — the user-supplied review cited this as 2023; verified via Springer (link.springer.com/article/10.1186/s40537-025-01193-8) to be a 2025 publication. **Correct the year before citing.**
+- **Venue / Year:** Journal of Big Data / **2025**. A secondary source cited this as 2023; Springer (link.springer.com/article/10.1186/s40537-025-01193-8) shows it is a 2025 publication.
 - **Link / DOI:** https://doi.org/10.1186/s40537-025-01193-8
 
-## Problem
-What are the concrete mechanisms by which leakage enters a supervised-ML pipeline, illustrated with examples general ML practitioners (not only one domain) can recognize in their own work?
-
-## Approach
-Not yet deep-read — this note is based on search-result metadata only (title, venue, author list, abstract-level summary), not a full-text fetch. **Do not cite specific claims from this paper beyond its existence and general topic until a full-text pass is done and this note is completed.**
-
-## Data & evaluation
-Not yet reviewed.
+## Status
+Not yet read in full. This note is based on search metadata only (title, venue, authors, abstract-level summary). Do not cite specific claims beyond the paper's existence and topic until the full text has been read.
 
 ## Findings
-Per the search summary only: catalogs multiple leakage scenarios with concrete examples, framed around the practical consequence that unaddressed leakage causes "overoptimistic performance estimates and failure to generalize."
-
-## Limitations
-Not yet reviewed.
+From the search summary only: catalogs leakage scenarios with concrete examples, framed around the consequence that unaddressed leakage causes "overoptimistic performance estimates and failure to generalize."
 
 ## Relevance to LeakAudit
-A likely close comparison point for LeakAudit's own six-type taxonomy (`docs/methodology.md` §5), given the topical overlap ("overview of leakage scenarios"). Should be read in full before the related-work section is written, specifically to check whether LeakAudit's taxonomy is a strict subset, a re-derivation, or genuinely distinct from Sasse et al.'s scenario catalog — this determines how strongly LeakAudit can claim taxonomic novelty.
+A likely comparison point for LeakAudit's six-type taxonomy (`docs/methodology.md` §5). A full reading should establish whether LeakAudit's taxonomy is a subset of, a re-derivation of, or distinct from Sasse et al.'s scenario catalog, which determines how much taxonomic novelty LeakAudit can claim.
 
 ## Quotable lines
-None captured yet — full text not fetched.
+None captured; full text not fetched.

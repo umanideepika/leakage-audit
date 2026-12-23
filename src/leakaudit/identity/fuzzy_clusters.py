@@ -1,10 +1,9 @@
 """Fuzzy (threshold-based) near-duplicate clustering from perceptual hashes.
 
-This is the identity signal the existing Kaggle registry does not have.
-`leakaudit.data.duplicates` clusters on *exact* equality of a 256-bit dHash,
+`leakaudit.data.duplicates` clusters on exact equality of a 256-bit dHash,
 which only catches pixel-identical re-encodes (8.1% of the Kaggle corpus).
-This module instead groups images whose hashes are *close*, which also
-catches adjacent slices and augmented copies of the same source image:
+This module groups images whose hashes are close, which also catches
+adjacent slices and augmented copies of the same source image:
 
     image_uid -> path
       -> compute_hashes()         dHash + pHash at coarse (64-bit) and fine (256-bit) scale
@@ -13,26 +12,20 @@ catches adjacent slices and augmented copies of the same source image:
       -> cluster_near_duplicates() connected components, Louvain refinement of
                                   oversized components, per-cluster edge density
 
-Pure computation, no file I/O: `build_fuzzy_clusters.py` is the CLI that
-reads an M0 inventory and writes outputs.
+No file I/O here; `build_fuzzy_clusters.py` is the CLI.
 
-Why all four signals must agree by default (`min_agreeing_signals=4`): with
-an OR rule, coincidental coarse-hash matches between different images that
-share the same overall brain geometry are rare per pair but common across
-tens of thousands of images. Connected components then chains them
-transitively into one giant cluster. On a 300-group synthetic benchmark, the
-OR rule merged everything into a single component; the strict AND rule with
-the default thresholds below kept the largest cluster at the true maximum
-group size (5), with ~62% of groups recovering at least one pair and ~2% of
-non-singleton clusters impure. Those thresholds were calibrated on smooth
-synthetic images and MUST be re-validated against ground truth on real data
-(see `validate_identity.py`) before any result built on them is reported.
+By default all four signals must agree (`min_agreeing_signals=4`). Under an
+OR rule, chance coarse-hash matches between different brains are rare per
+pair but common over tens of thousands of images, and connected components
+chains them into one giant cluster. On a 300-group synthetic benchmark the OR
+rule produced a single component; the AND rule with the defaults below kept
+the largest cluster at the true maximum group size (5), recovered at least
+one pair for ~62% of groups, and left ~2% of non-singleton clusters impure.
+These thresholds were set on synthetic images and need checking against
+ground truth on real data.
 
-A fuzzy cluster is a *content* identity (same source image or adjacent
-slice), not a patient identity. It must not be labelled `subject` in the
-registry.
-
-Ported from the sister prototype repo (alzheimers-leakage-audit, M1 step 1).
+A fuzzy cluster is a content identity (same source image or adjacent slice),
+not a patient identity, and must not be labelled `subject` in the registry.
 """
 
 from __future__ import annotations
@@ -79,8 +72,8 @@ CLUSTER_COLUMNS = (
 
 @dataclass
 class FuzzyHashConfig:
-    """Tunable knobs. Defaults are the strict, chaining-resistant setting
-    described in the module docstring."""
+    """Clustering parameters. Defaults are the strict AND setting described
+    in the module docstring."""
 
     # LSH candidate generation on the 64-bit coarse hashes (recall-oriented).
     n_bands: int = 4  # 64 / 4 = 16-bit bands

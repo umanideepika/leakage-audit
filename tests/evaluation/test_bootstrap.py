@@ -33,9 +33,8 @@ def test_constant_input_gives_a_degenerate_point_interval():
 
 
 def test_single_value_gives_a_degenerate_point_interval_without_crashing():
-    # scipy's BCa itself raises on a single observation (confirmed directly
-    # against the installed scipy before relying on this branch); this
-    # module must degrade to a point interval instead of propagating that.
+    # scipy's BCa raises on a single observation; this module returns a point interval
+    # instead.
     ci = bca_confidence_interval(np.array([0.07]), confidence_level=0.95, seed=0)
 
     assert ci.lower == ci.upper == ci.point_estimate == pytest.approx(0.07)
@@ -63,19 +62,12 @@ def test_raises_on_confidence_level_out_of_range(confidence_level):
 
 
 def test_bca_coverage_property_via_simulation():
-    """The statistically meaningful validation of the BCa implementation:
-    simulate many independent 20-seed experiments drawn from a distribution
-    with a KNOWN true mean, compute a 95% CI for each, and check that
-    roughly 95% of them actually contain the true value. This is what
-    distinguishes "the function runs and returns plausible-looking numbers"
-    from "the interval has the coverage property it claims to have" -- the
-    entire reason BCa bootstrap was treated as its own milestone rather than
-    rushed in alongside D_ref.
+    """Coverage check for the BCa interval: simulate many 20-seed experiments from a
+    distribution with a known mean and check that about 95% of the 95% CIs contain it.
 
-    n_resamples is reduced from the library default (9999) purely for test
-    runtime; coverage is a property of the bootstrap *procedure*, not of a
-    specific resample count, and 999 is more than enough to distinguish a
-    correct implementation from a broken one at this repetition count.
+    n_resamples is reduced from the default 9999 to keep the test fast. Coverage is a
+    property of the procedure, not the resample count, and 999 is enough to separate a
+    correct implementation from a broken one at this number of repetitions.
     """
     true_mean = 0.05
     n_simulations = 200
@@ -90,8 +82,8 @@ def test_bca_coverage_property_via_simulation():
             misses += 1
 
     coverage = 1 - (misses / n_simulations)
-    # Nominal is 0.95; this loose 0.85 floor is a >4-std margin below the
-    # expected miss rate at n=200 (expected misses ~10, std ~3.1), so it
-    # will not flake for a correct implementation but would catch a
-    # genuinely broken one (e.g. a sign error or a degenerate interval).
+    # Nominal coverage is 0.95. The 0.85 floor is more than 4 standard deviations below
+    # the expected rate at n=200 (about 10 misses, std about 3.1), so it should not
+    # flake but still catches a broken interval (e.g. a sign error or a degenerate
+    # interval).
     assert coverage >= 0.85, f"observed coverage {coverage:.3f} is implausibly low for a 95% BCa interval"
